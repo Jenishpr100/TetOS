@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>TetOS</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="desktop">
+  <div class="icon" onclick="openWin('files')">📁<span>Files</span></div>
+  <div class="icon" onclick="openWin('browser')">🌐<span>Browser</span></div>
+  <div class="icon" onclick="openWin('notes')">📝<span>Notes</span></div>
+  <div class="icon" onclick="openWin('terminal')">💻<span>Terminal</span></div>
+  <div class="icon" onclick="openWin('settings')">⚙️<span>Settings</span></div>
+</div>
+
+<!-- WINDOW TEMPLATE -->
+<div class="window" id="terminal">
+  <div class="bar">
+    Terminal
+    <div class="controls">
+      <button onclick="maximizeWin(this)">⬜</button>
+      <button onclick="closeWin('terminal')">✖</button>
+    </div>
+  </div>
+  <div class="content terminal">
+    <div id="termOut"></div>
+    <input id="termIn" placeholder=">">
+  </div>
+  <div class="resize"></div>
+</div>
+
+<div class="window" id="files">
+  <div class="bar">
+    File Explorer
+    <div class="controls">
+      <button onclick="maximizeWin(this)">⬜</button>
+      <button onclick="closeWin('files')">✖</button>
+    </div>
+  </div>
+  <div class="content">
+    <p>📁 Documents</p>
+    <p>📁 Music</p>
+    <p>📄 teto.txt</p>
+  </div>
+  <div class="resize"></div>
+</div>
+
+<div class="window" id="notes">
+  <div class="bar">
+    Notes
+    <div class="controls">
+      <button onclick="maximizeWin(this)">⬜</button>
+      <button onclick="closeWin('notes')">✖</button>
+    </div>
+  </div>
+  <div class="content">
+    <textarea placeholder="write stuff..."></textarea>
+  </div>
+  <div class="resize"></div>
+</div>
+
+
+<div class="window" id="browser">
+  <div class="bar">
+    Browser
+    <div class="controls">
+      <button onclick="maximizeWin(this)">⬜</button>
+      <button onclick="closeWin('browser')">✖</button>
+    </div>
+  </div>
+
+  <div class="content browser">
+    <div class="browser-bar">
+      <input id="browserURL" placeholder="https://example.com">
+      <button onclick="goURL()">Go</button>
+    </div>
+
+    <iframe id="browserView"></iframe>
+  </div>
+
+  <div class="resize"></div>
+</div>
+
+
+<div class="window" id="settings">
+  <div class="bar">
+    Settings
+    <div class="controls">
+      <button onclick="maximizeWin(this)">⬜</button>
+      <button onclick="closeWin('settings')">✖</button>
+    </div>
+  </div>
+
+  <div class="content">
+    <h3>🎀 TetOS Themes</h3>
+
+    <button onclick="setTheme('teto-classic')">Teto Classic</button>
+    <button onclick="setTheme('teto-dark')">Teto Dark</button>
+    <button onclick="setTheme('teto-sky')">Teto Sky</button>
+    <button onclick="setTheme('teto-glitch')">Teto Glitch</button>
+
+    <hr>
+
+    <h3>🖼 Custom Background</h3>
+    <input type="file" accept="image/*" onchange="setCustomBG(this)">
+  </div>
+
+  <div class="resize"></div>
+</div>
+
+
+
+
+
+
+<div id="taskbar">
+  <button onclick="toggleStart()">Start</button>
+  <span id="clock"></span>
+</div>
+
+<div id="startMenu">
+  <button onclick="openWin('files')">Files</button>
+  <button onclick="openWin('browser')">Browser</button>
+  <button onclick="openWin('notes')">Notes</button>
+  <button onclick="openWin('terminal')">Terminal</button>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
