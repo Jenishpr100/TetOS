@@ -127,7 +127,7 @@ body.no-select *{user-select:none;}
   position:relative;
   background:var(--win-bg);
 }
-.content.no-pad{padding:0;}
+.content.no-pad{padding:0;overflow:hidden;}
 
 .resize{
   width:14px;height:14px;
@@ -187,6 +187,11 @@ textarea.editor-area{width:100%;height:100%;border:none;resize:none;outline:none
 .browser-links{display:flex;flex-wrap:wrap;gap:8px;padding:10px;justify-content:center;}
 .quick-link{background:#f5eef2;padding:6px 12px;border-radius:14px;font-size:12px;cursor:pointer;}
 .quick-link:hover{background:var(--accent);color:#fff;}
+.browser-info{background:#fff6ea;color:#8a6d1f;font-size:11px;padding:5px 10px;border-bottom:1px solid #f0e0b8;flex-shrink:0;line-height:1.4;}
+.browser-info b{cursor:pointer;text-decoration:underline;}
+.browser-loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#fff;color:#999;font-size:13px;gap:8px;}
+.browser-loading .spin{width:16px;height:16px;border:2px solid #eee;border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
 
 /* ===== VM ===== */
 .vm-wrap{display:flex;flex-direction:column;height:100%;}
@@ -435,7 +440,7 @@ const VFS = {
       'home':{type:'folder', children:{
         'teto':{type:'folder', children:{
           'Documents':{type:'folder', children:{
-            'welcome.txt':{type:'file', content:'Welcome to TetOS!\n\nThis is a fully in-browser desktop.\nEverything here — files, the terminal, the VM — lives in memory for this session.\n\nType `sudo help` in the Terminal for a command list.'},
+            'welcome.txt':{type:'file', content:'Welcome to TetOS!\n\nThis is an in-browser desktop. Files, notes, and settings are saved automatically and will be here next time.\n\nType `help` in the Terminal for a command list, or `man <command>` for details on any one of them.'},
             'todo.txt':{type:'file', content:'- feed teto\n- fix prod\n- touch grass'}
           }},
           'Music':{type:'folder', children:{}},
@@ -443,12 +448,12 @@ const VFS = {
           'Projects':{type:'folder', children:{
             'hello.js':{type:'file', content:'console.log("hello from TetOS!");'}
           }},
-          'readme.md':{type:'file', content:'# TetOS\n\nA pink little web operating system.\n\nRun `sudo help` in the terminal, or open the VM Sandbox app to write and run your own HTML/CSS/JS.'}
+          'readme.md':{type:'file', content:'# TetOS\n\nA pink little web operating system.\n\nRun `help` in the terminal for the command list, or open the VM Sandbox app to write and run your own HTML/CSS/JS.'}
         }}
       }},
       'bin':{type:'folder', children:{}},
       'etc':{type:'folder', children:{
-        'motd':{type:'file', content:'Kasane Teto is running this OS fr'}
+        'motd':{type:'file', content:'TetOS 2.1 — message of the day: run `help` for commands.'}
       }}
     }
   }
@@ -494,12 +499,14 @@ function vfsCreate(path, type, content){
   if(!parent || parent.type!=='folder') return false;
   if(parent.children[name]) return false;
   parent.children[name] = type==='folder' ? {type:'folder', children:{}} : {type:'file', content: content||''};
+  persistVFS();
   return true;
 }
 function vfsDelete(path){
   const {parent, name} = getParent(path);
   if(!parent || !parent.children[name]) return false;
   delete parent.children[name];
+  persistVFS();
   return true;
 }
 function vfsRename(path, newName){
@@ -508,6 +515,7 @@ function vfsRename(path, newName){
   if(parent.children[newName]) return false;
   parent.children[newName] = parent.children[name];
   delete parent.children[name];
+  persistVFS();
   return true;
 }
 function vfsMove(path, destFolder){
@@ -517,13 +525,74 @@ function vfsMove(path, destFolder){
   if(dest.children[name]) return false;
   dest.children[name] = parent.children[name];
   delete parent.children[name];
+  persistVFS();
   return true;
+}
+
+/* =========================================================================
+   PERSISTENCE — saves to this device's TetOS storage (private to you,
+   scoped to this artifact). Not shared with anyone else.
+   ========================================================================= */
+const STORAGE_KEY_VFS = 'tetos-vfs-v1';
+const STORAGE_KEY_SETTINGS = 'tetos-settings-v1';
+let currentSettings = {theme:'teto-classic', accent:'#ff5fa2', wallpaper:null};
+let _vfsSaveTimer = null;
+
+function persistVFS(){
+  if(!window.storage) return;
+  clearTimeout(_vfsSaveTimer);
+  _vfsSaveTimer = setTimeout(async ()=>{
+    try{
+      const result = await window.storage.set(STORAGE_KEY_VFS, JSON.stringify(VFS.root), false);
+      if(!result) console.warn('TetOS: save returned no result');
+    }catch(err){
+      console.error('TetOS: failed to save files', err);
+      toast('Could not save files (storage may be full)','⚠️');
+    }
+  }, 350);
+}
+
+function persistSettings(){
+  if(!window.storage) return;
+  window.storage.set(STORAGE_KEY_SETTINGS, JSON.stringify(currentSettings), false)
+    .catch(err=>console.error('TetOS: failed to save settings', err));
+}
+
+async function loadPersistedState(){
+  if(!window.storage){ return; }
+  try{
+    const res = await window.storage.get(STORAGE_KEY_VFS, false);
+    if(res && res.value){
+      const parsed = JSON.parse(res.value);
+      if(parsed && parsed.type==='folder') VFS.root = parsed;
+    }
+  }catch(err){ /* nothing saved yet — that's fine, use the default filesystem */ }
+
+  try{
+    const res = await window.storage.get(STORAGE_KEY_SETTINGS, false);
+    if(res && res.value){
+      const s = JSON.parse(res.value);
+      currentSettings = Object.assign(currentSettings, s);
+      document.body.className = '';
+      if(currentSettings.wallpaper){
+        document.body.style.background = `url(${currentSettings.wallpaper}) center / cover no-repeat`;
+      } else {
+        document.body.style.background = '';
+        document.body.classList.add(currentSettings.theme || 'teto-classic');
+      }
+      if(currentSettings.accent){
+        document.documentElement.style.setProperty('--accent', currentSettings.accent);
+        document.documentElement.style.setProperty('--bar-grad', `linear-gradient(90deg, ${currentSettings.accent}, ${currentSettings.accent})`);
+      }
+    }
+  }catch(err){ /* nothing saved yet */ }
 }
 
 /* =========================================================================
    BOOT / LOCK
    ========================================================================= */
-window.addEventListener('load', ()=>{
+window.addEventListener('load', async ()=>{
+  await loadPersistedState();
   buildDesktopIcons();
   buildStartMenu();
   buildWindows();
@@ -645,7 +714,7 @@ function showCtxMenu(x,y,items){
    ========================================================================= */
 const winDefaults = {
   files:   {title:'Files',      w:520, h:380, x:80,  y:60},
-  browser: {title:'Browser',    w:640, h:440, x:120, y:50},
+  browser: {title:'Browser',    w:720, h:520, x:110, y:40},
   notes:   {title:'Notes',      w:420, h:340, x:160, y:90},
   terminal:{title:'Terminal',   w:520, h:340, x:100, y:120},
   vm:      {title:'VM Sandbox', w:600, h:440, x:140, y:70},
@@ -971,6 +1040,7 @@ function notesSave(){
   if(node) node.content = text;
   document.getElementById('notesFileLabel').textContent = notesCurrentPath;
   refreshFiles();
+  persistVFS();
   toast('Saved '+notesCurrentPath,'💾');
 }
 
@@ -979,27 +1049,47 @@ function notesSave(){
    ========================================================================= */
 let browserTabs = [];
 let activeTab = null;
+
+// Sites that are actually known to allow being embedded in an iframe.
+// Most big sites (Google, YouTube, Bing, Reddit, Twitter/X, Instagram, most
+// news sites...) send an X-Frame-Options / Content-Security-Policy header
+// that tells every browser on earth to refuse to embed them — that's a
+// security rule enforced by the browser itself, not something any in-page
+// code (including this OS) can override. The list below is curated to
+// pages that don't set that header.
+const BROWSER_QUICKLINKS = [
+  {label:'Wikipedia', url:'https://en.wikipedia.org/wiki/Special:Random'},
+  {label:'Old Reddit (read-only)', url:'https://old.reddit.com/'},
+  {label:'Internet Archive', url:'https://archive.org'},
+  {label:'Project Gutenberg', url:'https://www.gutenberg.org'},
+  {label:'NASA', url:'https://www.nasa.gov'},
+  {label:'MDN Web Docs', url:'https://developer.mozilla.org'},
+  {label:'example.com', url:'https://example.com'},
+  {label:'HTML5 Test', url:'https://html5test.com'},
+];
+
 function buildBrowserApp(root){
   root.innerHTML = `
     <div class="browser">
       <div class="browser-tabs" id="browserTabs"></div>
+      <div class="browser-info">🔒 Many sites (Google, YouTube, most social media) block being shown inside any embedded frame for security reasons — that's enforced by the site/browser, not fixable from here. <b onclick="openWin('browser');browserHome();">See sites that work →</b></div>
       <div class="browser-bar">
-        <button onclick="browserBack()">◀</button>
-        <button onclick="browserForward()">▶</button>
-        <button onclick="browserReload()">⟳</button>
-        <button onclick="browserHome()">🏠</button>
-        <input id="browserURL" placeholder="Search the web or type a URL…">
+        <button onclick="browserBack()" title="Back">◀</button>
+        <button onclick="browserForward()" title="Forward">▶</button>
+        <button onclick="browserReload()" title="Reload">⟳</button>
+        <button onclick="browserHome()" title="Home">🏠</button>
+        <input id="browserURL" placeholder="Enter a URL or search terms…">
         <button onclick="goURL()">Go</button>
       </div>
       <div class="browser-body" id="browserBody"></div>
     </div>
   `;
   document.getElementById('browserURL').addEventListener('keydown', e=>{ if(e.key==='Enter') goURL(); });
-  newBrowserTab('https://www.wikipedia.org');
+  newBrowserTab('');
 }
 function newBrowserTab(url){
   const id = 'tab'+Date.now()+Math.random().toString(16).slice(2);
-  browserTabs.push({id, url: url||'', history:[], hIndex:-1, title:'New Tab'});
+  browserTabs.push({id, url: url||'', history:[], hIndex:-1, title:'New Tab', loading:false});
   activeTab = id;
   renderBrowserTabs();
   if(url) browserGo(url);
@@ -1032,26 +1122,42 @@ function renderBrowserBody(){
     body.innerHTML = `
       <div class="browser-fallback">
         <div style="font-size:34px;">🌐</div>
-        <div><b>New Tab</b> — type a URL or search above</div>
+        <div><b>New Tab</b> — type a URL/search above, or try a site below that's known to allow embedding</div>
         <div class="browser-links">
-          ${['https://www.wikipedia.org','https://www.bing.com','https://duckduckgo.com','https://example.com','https://www.nasa.gov'].map(u=>`<div class="quick-link" onclick="browserGo('${u}')">${u.replace('https://www.','').replace('https://','')}</div>`).join('')}
+          ${BROWSER_QUICKLINKS.map(l=>`<div class="quick-link" onclick="browserGo('${l.url}')">${l.label}</div>`).join('')}
         </div>
       </div>`;
     return;
   }
-  body.innerHTML = `<iframe id="frame-${t.id}" src="${t.url}" referrerpolicy="no-referrer"></iframe>
+  const frameId = 'frame-'+t.id;
+  body.innerHTML = `
+    <div class="browser-loading" id="loading-${t.id}"><span class="spin"></span> Loading…</div>
+    <iframe id="${frameId}" src="${t.url}" referrerpolicy="no-referrer" style="opacity:0;transition:opacity .15s;"></iframe>
     <div class="browser-fallback" id="fallback-${t.id}" style="display:none;">
       <div style="font-size:34px;">🔒</div>
-      <div>This site refused to load inside TetOS (it blocks embedding).</div>
-      <button onclick="window.open('${t.url}','_blank')">Open in a new browser tab ↗</button>
+      <div><b>${(()=>{try{return new URL(t.url).hostname}catch{return t.url}})()}</b> can't be shown inside TetOS.<br>It sends a header telling browsers to refuse embedding — a security setting on the site's end, not a bug here.</div>
+      <button onclick="window.open('${t.url}','_blank')">Open in a real new tab ↗</button>
     </div>`;
-  const frame = document.getElementById('frame-'+t.id);
-  const timeout = setTimeout(()=>{
-    // heuristic: if iframe still has no accessible content and about:blank-ish, show fallback
-    try{ if(!frame.contentWindow) throw 0; }catch(err){}
-  }, 3500);
-  frame.onerror = ()=>{ document.getElementById('fallback-'+t.id).style.display='flex'; frame.style.display='none'; };
-  t.title = (new URL(t.url)).hostname.replace('www.','');
+  const frame = document.getElementById(frameId);
+  const loadingEl = document.getElementById('loading-'+t.id);
+  let settled = false;
+  frame.addEventListener('load', ()=>{
+    settled = true;
+    if(loadingEl) loadingEl.remove();
+    frame.style.opacity = '1';
+  });
+  // If a site blocks embedding, most browsers render a blank/error frame but
+  // never fire a JS error — so we can't detect it with certainty. As a
+  // practical signal, if nothing has loaded after a few seconds we offer the
+  // fallback without hiding the (possibly fine, just slow) frame.
+  setTimeout(()=>{
+    if(!settled && document.getElementById(frameId)){
+      const fb = document.getElementById('fallback-'+t.id);
+      if(fb) fb.style.display = 'flex';
+      if(loadingEl) loadingEl.remove();
+    }
+  }, 4000);
+  try{ t.title = new URL(t.url).hostname.replace('www.',''); }catch{ t.title = t.url; }
   renderBrowserTabs();
 }
 function goURL(){
@@ -1059,7 +1165,7 @@ function goURL(){
   if(!val) return;
   if(!/^https?:\/\//i.test(val)){
     if(val.includes('.') && !val.includes(' ')) val = 'https://' + val;
-    else val = 'https://duckduckgo.com/?q=' + encodeURIComponent(val);
+    else val = 'https://html.duckduckgo.com/html/?q=' + encodeURIComponent(val);
   }
   browserGo(val);
 }
@@ -1081,9 +1187,7 @@ function browserForward(){
   t.hIndex++; t.url = t.history[t.hIndex]; renderBrowserBody();
 }
 function browserReload(){ renderBrowserBody(); }
-function browserHome(){ browserGo('https://www.wikipedia.org'); }
-// legacy alias
-function openWinLegacyBrowserURL(){}
+function browserHome(){ browserGo('https://en.wikipedia.org/wiki/Special:Random'); }
 
 /* =========================================================================
    TERMINAL — expanded shell over the VFS
@@ -1100,7 +1204,7 @@ function buildTerminalApp(root){
     </div>
   `;
   const out = document.getElementById('termOut');
-  termPrint(`TetOS Shell v2.0 — type <span class="ok">sudo help</span> for commands.`);
+  termPrint(`TetOS Shell (tsh) v2.1 — type <span class="ok">help</span> for a command list, <span class="ok">man &lt;command&gt;</span> for details.`);
   const input = document.getElementById('termIn');
   input.addEventListener('keydown', e=>{
     if(e.key==='Enter'){ runTermCmd(input.value); input.value=''; termHistIdx=-1; }
@@ -1132,58 +1236,273 @@ function termTabComplete(input){
 }
 function updatePrompt(){ document.getElementById('termPrompt').textContent = `teto@tetos:${termCwd.replace('/home/teto','~')}$`; }
 
+const ENV = {
+  USER:'teto', HOME:'/home/teto', SHELL:'/bin/tsh',
+  PATH:'/usr/local/bin:/usr/bin:/bin', LANG:'en_US.UTF-8', TERM:'xterm-256color'
+};
+// Commands that are pipeable / composable — they return plain text instead
+// of printing directly, so they can feed into grep, wc, sort, etc. and be
+// redirected with > / >>.
+const PIPEABLE_CMDS = new Set(['ls','cat','echo','find','tree','ps','history','env','pwd','whoami','date','uname','printenv']);
+
 function runTermCmd(raw){
-  const input = raw.trim();
-  termPrint(`<span class="cmdline">${document.getElementById('termPrompt').textContent} ${escapeHtml(input)}</span>`);
-  if(!input) return;
-  termHistory.push(input);
-  const [cmd, ...args] = input.split(' ');
-  const arg = args.join(' ');
-  try{ TERM_COMMANDS(cmd, arg, args); }catch(err){ termPrint('<span class="err">error: '+err.message+'</span>'); }
+  const input = raw;
+  termPrint(`<span class="cmdline">${document.getElementById('termPrompt').textContent} ${escapeHtml(input.trim())}</span>`);
+  if(!input.trim()) return;
+  termHistory.push(input.trim());
+  // support chaining multiple commands separated by ;
+  input.split(';').map(s=>s.trim()).filter(Boolean).forEach(seg=>{
+    try{ runSegment(seg); }catch(err){ termPrint('<span class="err">tsh: '+err.message+'</span>'); }
+  });
   updatePrompt();
+  persistVFS();
 }
-function escapeHtml(s){ return s.replace(/[&<>]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+
+function runSegment(seg){
+  // redirection: > (overwrite) or >> (append) to a file
+  let appendMode = false, redirTarget = null, work = seg;
+  if(work.includes('>>')){
+    const idx = work.indexOf('>>');
+    redirTarget = work.slice(idx+2).trim();
+    work = work.slice(0, idx).trim();
+    appendMode = true;
+  } else if(work.includes('>')){
+    const idx = work.indexOf('>');
+    redirTarget = work.slice(idx+1).trim();
+    work = work.slice(0, idx).trim();
+  }
+
+  const stages = work.split('|').map(s=>s.trim()).filter(Boolean);
+  if(stages.length===0) return;
+
+  // Single-stage, non-piped, non-redirected command: run with full (colored) behavior
+  if(stages.length===1 && !redirTarget){
+    const [cmd, ...args] = stages[0].split(/\s+/).filter(Boolean);
+    TERM_COMMANDS(cmd, args.join(' '), args);
+    return;
+  }
+
+  // Otherwise: run as a plain-text pipeline
+  let data = '';
+  for(const stage of stages){
+    const [cmd, ...args] = stage.split(/\s+/).filter(Boolean);
+    if(!PIPEABLE_CMDS.has(cmd) && !['grep','wc','sort','uniq','head','tail','rev','tr','nl','cut'].includes(cmd)){
+      termPrint(`<span class="err">tsh: ${escapeHtml(cmd)}: cannot be used in a pipeline</span>`);
+      return;
+    }
+    data = PLAIN_COMMANDS(cmd, args.join(' '), args, data);
+    if(data === undefined){ termPrint(`<span class="err">tsh: ${escapeHtml(cmd)}: command not found</span>`); return; }
+  }
+  if(redirTarget){
+    const p = normalizePath(termCwd, redirTarget);
+    if(!pathExists(p)) vfsCreate(p, 'file', '');
+    const node = getNode(p);
+    if(node && node.type==='file'){
+      node.content = appendMode ? (node.content ? node.content+'\n' : '') + data : data;
+      refreshFiles();
+    } else {
+      termPrint('<span class="err">tsh: cannot write to '+escapeHtml(redirTarget)+'</span>');
+    }
+  } else {
+    termPrint(data.length ? escapeHtml(data).replace(/\n/g,'<br>') : '<span style="opacity:.5;">(no output)</span>');
+  }
+}
+
+// Plain-text command implementations, usable standalone or in a pipeline.
+// `stdin` is the text piped in from the previous stage (or null).
+function PLAIN_COMMANDS(cmd, arg, args, stdin){
+  switch(cmd){
+    case 'ls': {
+      const target = normalizePath(termCwd, args.find(a=>!a.startsWith('-')) || '.');
+      const node = getNode(target);
+      if(!node || node.type!=='folder') return '';
+      return Object.keys(node.children).sort().map(n=> node.children[n].type==='folder' ? n+'/' : n).join('\n');
+    }
+    case 'cat': {
+      const p = normalizePath(termCwd, arg);
+      const node = getNode(p);
+      return node && node.type==='file' ? (node.content||'') : '';
+    }
+    case 'echo': return arg;
+    case 'find': {
+      if(!arg) return '';
+      const results=[];
+      (function walk(node, path){
+        Object.keys(node.children||{}).forEach(k=>{
+          const p = path+'/'+k;
+          if(k.includes(arg)) results.push(p);
+          if(node.children[k].type==='folder') walk(node.children[k], p);
+        });
+      })(VFS.root, '');
+      return results.join('\n');
+    }
+    case 'tree': {
+      function walk(node, prefix){
+        let s='';
+        const keys = Object.keys(node.children||{});
+        keys.forEach((k,i)=>{
+          const last = i===keys.length-1;
+          s += prefix + (last?'└── ':'├── ') + k + (node.children[k].type==='folder'?'/':'') + '\n';
+          if(node.children[k].type==='folder') s += walk(node.children[k], prefix+(last?'    ':'│   '));
+        });
+        return s;
+      }
+      return termCwd + '\n' + walk(getNode(termCwd), '');
+    }
+    case 'ps': {
+      const open = Object.keys(winStates).filter(id=>winStates[id].open);
+      return ['  PID  APP','  ---  ---'].concat(open.map(id=>'  '+(1000+id.length*7)+'  '+id)).join('\n');
+    }
+    case 'history': return termHistory.map((h,i)=>i+'  '+h).join('\n');
+    case 'env': case 'printenv': return Object.entries(ENV).map(([k,v])=>k+'='+v).join('\n');
+    case 'pwd': return termCwd;
+    case 'whoami': return ENV.USER;
+    case 'date': return new Date().toString();
+    case 'uname': return args.includes('-a') ? 'TetOS 2.1 tetos.local 6.6.0-tetos x86_64 GNU/Linux (browser)' : 'TetOS';
+
+    // pipeline utilities
+    case 'grep': {
+      const flags = args.filter(a=>a.startsWith('-'));
+      const pattern = args.find(a=>!a.startsWith('-'));
+      if(!pattern) return stdin||'';
+      const ci = flags.includes('-i');
+      const invert = flags.includes('-v');
+      const lines = (stdin||'').split('\n');
+      return lines.filter(l=>{
+        const hit = ci ? l.toLowerCase().includes(pattern.toLowerCase()) : l.includes(pattern);
+        return invert ? !hit : hit;
+      }).join('\n');
+    }
+    case 'wc': {
+      const text = stdin||'';
+      const lines = text ? text.split('\n').length : 0;
+      const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+      const chars = text.length;
+      if(args.includes('-l')) return String(lines);
+      if(args.includes('-w')) return String(words);
+      if(args.includes('-c')) return String(chars);
+      return `${lines}\t${words}\t${chars}`;
+    }
+    case 'sort': { const rev = args.includes('-r'); const s = (stdin||'').split('\n').sort(); return (rev?s.reverse():s).join('\n'); }
+    case 'uniq': { const seen=new Set(); return (stdin||'').split('\n').filter(l=>{ if(seen.has(l)) return false; seen.add(l); return true; }).join('\n'); }
+    case 'head': { const n = parseInt(arg)||10; return (stdin||'').split('\n').slice(0,n).join('\n'); }
+    case 'tail': { const n = parseInt(arg)||10; return (stdin||'').split('\n').slice(-n).join('\n'); }
+    case 'nl': { return (stdin||'').split('\n').map((l,i)=> (i+1)+'\t'+l).join('\n'); }
+    case 'rev': return (stdin||'').split('\n').map(l=>l.split('').reverse().join('')).join('\n');
+    case 'cut': {
+      const dIdx = args.indexOf('-d'); const fIdx = args.indexOf('-f');
+      const delim = dIdx>=0 ? args[dIdx+1] : '\t';
+      const field = fIdx>=0 ? parseInt(args[fIdx+1]) : 1;
+      return (stdin||'').split('\n').map(l=> (l.split(delim)[field-1]||'')).join('\n');
+    }
+    case 'tr': return stdin||'';
+    default: return undefined;
+  }
+}
+
+function escapeHtml(s){ return String(s).replace(/[&<>]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+
+const MAN_PAGES = {
+  ls:'ls [-l] [path] — list directory contents',
+  cd:'cd [dir] — change the working directory (no arg = home)',
+  pwd:'pwd — print the working directory',
+  cat:'cat <file> — print a file\'s contents',
+  mkdir:'mkdir <dir> — create a directory',
+  touch:'touch <file> — create an empty file',
+  rm:'rm <path> — remove a file or (empty) directory',
+  mv:'mv <src> <destDir> — move src into destDir',
+  cp:'cp <src> <newName> — copy src to newName in the same directory',
+  tree:'tree — show the directory tree from the current folder',
+  find:'find <term> — search the whole filesystem for a name containing <term>',
+  echo:'echo <text> — print text (use | or > to pipe/redirect it)',
+  grep:'grep [-i] [-v] <pattern> — filter piped lines containing (or not containing) pattern',
+  wc:'wc [-l|-w|-c] — count lines, words, and characters of piped input',
+  sort:'sort [-r] — sort piped lines alphabetically (optionally reversed)',
+  uniq:'uniq — remove consecutive duplicate lines from piped input',
+  head:'head [n] — show the first n lines of piped input (default 10)',
+  tail:'tail [n] — show the last n lines of piped input (default 10)',
+  write:'write <file> <text> — append text to a file',
+  edit:'edit <file> — open a file in the Notes app',
+  calc:'calc <expression> — evaluate a math expression',
+  ps:'ps — list running apps (processes)',
+  kill:'kill <app> — close a running app by id',
+  top:'top — live snapshot of simulated CPU/RAM usage',
+  df:'df — show simulated disk usage',
+  free:'free — show simulated memory usage',
+  open:'open <app> — launch an app by id (see `apps`)',
+  openurl:'openurl <url> — open a URL in a new Browser tab',
+  theme:'theme <name> — switch desktop theme',
+  accent:'accent <css-color> — set the accent color',
+  man:'man <command> — show what a command does',
+};
 
 function TERM_COMMANDS(cmd, arg, args){
   switch(cmd){
-    case 'help': termPrint('try <span class="ok">sudo help</span>'); break;
+    case 'help':
+      termPrint(`<pre style="margin:0;">TetOS Shell — command reference
 
-    case 'sudo':
-      if(arg==='help'){
-        termPrint(`<pre style="margin:0;">COMMANDS
-  help, sudo help, clear, date, time, whoami, hostname, uptime, history
-  ls [-l], cd &lt;dir&gt;, pwd, cat &lt;file&gt;, mkdir &lt;dir&gt;, touch &lt;file&gt;,
-  rm &lt;path&gt;, rmdir &lt;dir&gt;, mv &lt;a&gt; &lt;b&gt;, cp &lt;a&gt; &lt;b&gt;, tree, find &lt;name&gt;
-  echo &lt;text&gt;, calc &lt;expr&gt;, edit &lt;file&gt;, write &lt;file&gt; &lt;text&gt;
-  neofetch, teto, fortune, cowsay &lt;text&gt;, matrix, banner &lt;text&gt;
-  ps, kill &lt;app&gt;, apps
-  open &lt;app&gt;, openurl &lt;url&gt;
-  theme &lt;name&gt;, wallpaper reset, accent &lt;color&gt;
-  panic, crash, reboot, shutdown, lock
-</pre>`); }
-      else termPrint('<span class="err">sudo: permission denied (jk)</span>');
+  <b>Filesystem</b>   ls, cd, pwd, cat, mkdir, touch, rm, rmdir, mv, cp, tree, find, stat
+  <b>Editing</b>      echo, write, edit, cut, nl, rev, tr
+  <b>Pipes/redir</b>  cmd1 | cmd2 | cmd3     cmd &gt; file       cmd &gt;&gt; file
+  <b>Text tools</b>   grep, wc, sort, uniq, head, tail  (use these after a pipe |)
+  <b>System</b>       ps, kill, top, df, free, uname -a, env, whoami, hostname, uptime
+  <b>Apps</b>         apps, open &lt;app&gt;, openurl &lt;url&gt;, calc &lt;expr&gt;
+  <b>Appearance</b>   theme &lt;name&gt;, accent &lt;color&gt;, wallpaper reset
+  <b>Session</b>      clear, history, date, time, man &lt;cmd&gt;, reboot, shutdown, lock
+
+  Try:  ls -l | sort
+        cat readme.md | grep TetOS
+        history | tail 5
+</pre>`);
+      break;
+
+    case 'man':
+      if(!arg){ termPrint('<span class="err">man: usage: man &lt;command&gt;</span>'); break; }
+      termPrint(MAN_PAGES[arg] ? escapeHtml(MAN_PAGES[arg]) : `<span class="err">No manual entry for ${escapeHtml(arg)}</span>`);
       break;
 
     case 'clear': document.getElementById('termOut').innerHTML=''; break;
     case 'date': termPrint(new Date().toDateString()); break;
     case 'time': termPrint(new Date().toLocaleTimeString()); break;
-    case 'uptime': termPrint(Math.floor((Date.now()-termStart)/1000)+'s'); break;
-    case 'whoami': termPrint('teto'); break;
+    case 'uptime': {
+      const secs = Math.floor((Date.now()-termStart)/1000);
+      const h = Math.floor(secs/3600), m = Math.floor((secs%3600)/60), s = secs%60;
+      termPrint(`up ${h}h ${m}m ${s}s`);
+      break;
+    }
+    case 'whoami': termPrint(ENV.USER); break;
     case 'hostname': termPrint('tetos.local'); break;
-    case 'history': termPrint(termHistory.map((h,i)=>i+'  '+h).join('\n')); break;
+    case 'history': termPrint(termHistory.map((h,i)=>i+'  '+escapeHtml(h)).join('\n')); break;
+    case 'env': case 'printenv': termPrint(Object.entries(ENV).map(([k,v])=>`${k}=${v}`).join('\n')); break;
+    case 'export': {
+      if(!arg){ termPrint('<span class="err">export: usage: export VAR=value</span>'); break; }
+      const [k,...rest] = arg.split('=');
+      if(!rest.length){ termPrint('<span class="err">export: expected VAR=value</span>'); break; }
+      ENV[k.trim()] = rest.join('=');
+      termPrint(`exported ${k.trim()}`);
+      break;
+    }
+    case 'which': termPrint(arg ? `/usr/bin/${arg}` : '<span class="err">which: missing argument</span>'); break;
+    case 'alias': termPrint('aliases are not supported in this shell yet'); break;
 
     case 'pwd': termPrint(termCwd); break;
 
     case 'ls': {
       const target = normalizePath(termCwd, args.find(a=>!a.startsWith('-')) || '.');
       const node = getNode(target);
-      if(!node || node.type!=='folder'){ termPrint('<span class="err">ls: no such directory</span>'); break; }
-      const names = Object.keys(node.children);
-      if(!names.length){ termPrint('(empty)'); break; }
+      if(!node || node.type!=='folder'){ termPrint(`<span class="err">ls: cannot access '${escapeHtml(args[0]||'.')}': No such directory</span>`); break; }
+      const names = Object.keys(node.children).sort();
+      if(!names.length){ termPrint(''); break; }
       if(args.includes('-l')){
-        termPrint(names.map(n=>`${node.children[n].type==='folder'?'d':'-'}  ${n}`).join('\n'));
+        const now = new Date().toDateString().slice(4);
+        termPrint(names.map(n=>{
+          const it = node.children[n];
+          const type = it.type==='folder' ? 'd' : '-';
+          const size = it.type==='folder' ? Object.keys(it.children).length+' items' : (it.content||'').length+'B';
+          return `${type}rw-r--r--  ${String(size).padStart(8)}  ${now}  ${it.type==='folder'?n+'/':n}`;
+        }).join('\n'));
       } else {
-        termPrint(names.map(n=> node.children[n].type==='folder' ? n+'/' : n).join('  '));
+        termPrint(names.map(n=> node.children[n].type==='folder' ? `<span style="color:#9ad8ff;">${n}/</span>` : n).join('  '));
       }
       break;
     }
@@ -1192,42 +1511,50 @@ function TERM_COMMANDS(cmd, arg, args){
       if(!arg){ termCwd='/home/teto'; break; }
       const p = normalizePath(termCwd, arg);
       if(isFolder(p)) termCwd = p;
-      else termPrint('<span class="err">cd: no such directory</span>');
+      else termPrint(`<span class="err">cd: ${escapeHtml(arg)}: No such directory</span>`);
       break;
     }
 
     case 'cat': {
-      if(!arg){ termPrint('<span class="err">cat: missing filename</span>'); break; }
+      if(!arg){ termPrint('<span class="err">cat: missing operand</span>'); break; }
       const p = normalizePath(termCwd, arg);
       const node = getNode(p);
-      if(!node){ termPrint('<span class="err">cat: no such file</span>'); }
-      else if(node.type==='folder'){ termPrint('<span class="err">cat: is a directory</span>'); }
-      else termPrint(escapeHtml(node.content || '(empty file)'));
+      if(!node){ termPrint(`<span class="err">cat: ${escapeHtml(arg)}: No such file</span>`); }
+      else if(node.type==='folder'){ termPrint(`<span class="err">cat: ${escapeHtml(arg)}: Is a directory</span>`); }
+      else termPrint(escapeHtml(node.content || '').replace(/\n/g,'<br>') || '<span style="opacity:.5;">(empty file)</span>');
+      break;
+    }
+
+    case 'stat': {
+      if(!arg){ termPrint('<span class="err">stat: missing operand</span>'); break; }
+      const p = normalizePath(termCwd, arg);
+      const node = getNode(p);
+      if(!node){ termPrint(`<span class="err">stat: cannot stat '${escapeHtml(arg)}': No such file or directory</span>`); break; }
+      const size = node.type==='folder' ? Object.keys(node.children).length+' entries' : (node.content||'').length+' bytes';
+      termPrint(`<pre style="margin:0;">  File: ${escapeHtml(p)}\n  Type: ${node.type}\n  Size: ${size}</pre>`);
       break;
     }
 
     case 'touch': {
-      if(!arg){ termPrint('<span class="err">touch: missing filename</span>'); break; }
+      if(!arg){ termPrint('<span class="err">touch: missing file operand</span>'); break; }
       const p = normalizePath(termCwd, arg);
       if(!pathExists(p)) vfsCreate(p, 'file', '');
-      termPrint('created '+arg); refreshFiles();
+      refreshFiles();
       break;
     }
 
     case 'mkdir': {
-      if(!arg){ termPrint('<span class="err">mkdir: missing name</span>'); break; }
+      if(!arg){ termPrint('<span class="err">mkdir: missing operand</span>'); break; }
       const p = normalizePath(termCwd, arg);
-      if(vfsCreate(p, 'folder')) termPrint('directory created: '+arg);
-      else termPrint('<span class="err">mkdir: already exists</span>');
+      if(!vfsCreate(p, 'folder')) termPrint(`<span class="err">mkdir: cannot create directory '${escapeHtml(arg)}': File exists</span>`);
       refreshFiles();
       break;
     }
 
     case 'rm': {
-      if(!arg){ termPrint('<span class="err">rm: missing path</span>'); break; }
+      if(!arg){ termPrint('<span class="err">rm: missing operand</span>'); break; }
       const p = normalizePath(termCwd, arg);
-      if(vfsDelete(p)) termPrint(arg+' deleted');
-      else termPrint('<span class="err">rm: not found</span>');
+      if(!vfsDelete(p)) termPrint(`<span class="err">rm: cannot remove '${escapeHtml(arg)}': No such file or directory</span>`);
       refreshFiles();
       break;
     }
@@ -1235,23 +1562,24 @@ function TERM_COMMANDS(cmd, arg, args){
 
     case 'mv': {
       const [a,b] = args;
-      if(!a||!b){ termPrint('<span class="err">mv: usage mv &lt;src&gt; &lt;destFolder&gt;</span>'); break; }
+      if(!a||!b){ termPrint('<span class="err">mv: usage: mv &lt;src&gt; &lt;destDir&gt;</span>'); break; }
       const srcP = normalizePath(termCwd, a), destP = normalizePath(termCwd, b);
-      if(vfsMove(srcP, destP)) termPrint('moved.'); else termPrint('<span class="err">mv: failed</span>');
+      if(!vfsMove(srcP, destP)) termPrint('<span class="err">mv: failed (bad path or name collision)</span>');
       refreshFiles();
       break;
     }
 
     case 'cp': {
       const [a,b] = args;
-      if(!a||!b){ termPrint('<span class="err">cp: usage cp &lt;src&gt; &lt;newName&gt;</span>'); break; }
+      if(!a||!b){ termPrint('<span class="err">cp: usage: cp &lt;src&gt; &lt;newName&gt;</span>'); break; }
       const srcP = normalizePath(termCwd, a);
       const node = getNode(srcP);
-      if(!node){ termPrint('<span class="err">cp: not found</span>'); break; }
+      if(!node){ termPrint(`<span class="err">cp: cannot stat '${escapeHtml(a)}': No such file or directory</span>`); break; }
       const destP = normalizePath(termCwd, b);
       const copy = JSON.parse(JSON.stringify(node));
       const {parent, name} = getParent(destP);
-      if(parent && parent.type==='folder'){ parent.children[name]=copy; termPrint('copied.'); }
+      if(parent && parent.type==='folder' && !parent.children[name]){ parent.children[name]=copy; persistVFS(); }
+      else termPrint('<span class="err">cp: destination already exists</span>');
       refreshFiles();
       break;
     }
@@ -1282,7 +1610,7 @@ function TERM_COMMANDS(cmd, arg, args){
           if(node.children[k].type==='folder') walk(node.children[k], p);
         });
       })(VFS.root, '');
-      termPrint(results.length ? results.join('\n') : 'no matches');
+      termPrint(results.length ? escapeHtml(results.join('\n')).replace(/\n/g,'<br>') : 'no matches');
       break;
     }
 
@@ -1291,12 +1619,13 @@ function TERM_COMMANDS(cmd, arg, args){
     case 'write': {
       const fname = args[0];
       const text = args.slice(1).join(' ');
-      if(!fname){ termPrint('<span class="err">write: usage write &lt;file&gt; &lt;text&gt;</span>'); break; }
+      if(!fname){ termPrint('<span class="err">write: usage: write &lt;file&gt; &lt;text&gt;</span>'); break; }
       const p = normalizePath(termCwd, fname);
       if(!pathExists(p)) vfsCreate(p,'file','');
       const node = getNode(p);
       node.content = (node.content? node.content+'\n':'') + text;
-      termPrint('written to '+fname); refreshFiles();
+      persistVFS();
+      refreshFiles();
       break;
     }
 
@@ -1311,98 +1640,77 @@ function TERM_COMMANDS(cmd, arg, args){
 
     case 'calc':
       try{ termPrint(String(Function('"use strict";return ('+arg+')')())); }
-      catch{ termPrint('<span class="err">math skill issue</span>'); }
+      catch{ termPrint('<span class="err">calc: invalid expression</span>'); }
       break;
 
-    case 'neofetch':
+    case 'neofetch': {
+      const secs = Math.floor((Date.now()-termStart)/1000);
       termPrint(`<pre style="margin:0;">
-  /\\_/\\   TetOS
- ( o.o )  ------------------------
-  > ^ <   OS: TetOS 2.0
-          Host: your browser
-          Kernel: fake.js 6.9
-          Shell: teto-sh
-          Uptime: ${Math.floor((Date.now()-termStart)/1000)}s
-          Mascot: Kasane Teto
-</pre>`); break;
-
-    case 'teto': termPrint('Kasane Teto is running this OS fr'); break;
-
-    case 'fortune': termPrint(['you will break prod today','it works on my machine','trust the process','undefined is not a function','099 forever','commit before you leave the house'][Math.floor(Math.random()*6)]); break;
-
-    case 'cowsay': {
-      const msg = arg || 'moo';
-      termPrint(`<pre style="margin:0;"> ${'_'.repeat(msg.length+2)}
-&lt; ${escapeHtml(msg)} &gt;
- ${'-'.repeat(msg.length+2)}
-        \\   ^__^
-         \\  (oo)\\_______
-            (__)\\       )\\/\\
-                ||----w |
-                ||     ||</pre>`);
+  ▛▀▀▀▜   teto@tetos
+  ▌▓▓▓▐   ---------------
+  ▙▄▄▄▟   OS: TetOS 2.1 (browser)
+          Host: ${navigator.platform || 'web'}
+          Kernel: fake.js 6.6
+          Shell: tsh
+          Uptime: ${secs}s
+          Apps: ${Object.keys(winStates).filter(id=>winStates[id].open).length} running
+</pre>`);
       break;
     }
 
-    case 'banner': termPrint(`<pre style="margin:0;font-weight:bold;letter-spacing:2px;">${escapeHtml((arg||'TETOS').toUpperCase())}</pre>`); break;
-
-    case 'matrix': runMatrixEffect(); break;
+    case 'top': {
+      const openApps = Object.keys(winStates).filter(id=>winStates[id].open);
+      const rows = openApps.length ? openApps.map(id=>{
+        const meta = APPS.find(a=>a.id===id);
+        const cpu = (5+Math.random()*20).toFixed(1);
+        const mem = (2+Math.random()*15).toFixed(1);
+        return `  ${(1000+id.length*7)}  ${cpu.padStart(5)}%  ${mem.padStart(5)}%  ${meta.name}`;
+      }).join('\n') : '  (nothing running)';
+      termPrint(`<pre style="margin:0;">  PID     CPU     MEM   APP\n${rows}</pre>`);
+      break;
+    }
+    case 'df':
+      termPrint(`<pre style="margin:0;">Filesystem     Size  Used  Avail  Use%\ntetos-vfs      64M   3.2M  60.8M    5%</pre>`);
+      break;
+    case 'free':
+      termPrint(`<pre style="margin:0;">          total   used   free\nMem:       512M   118M   394M</pre>`);
+      break;
 
     case 'ps': {
       const open = Object.keys(winStates).filter(id=>winStates[id].open);
-      termPrint(open.length ? open.map(id=>'PID '+(1000+id.length*7)+'  '+id).join('\n') : 'no apps running'); break;
+      termPrint(open.length ? `<pre style="margin:0;">  PID  APP\n${open.map(id=>'  '+(1000+id.length*7)+'  '+id).join('\n')}</pre>` : '(no apps running)');
+      break;
     }
     case 'kill': {
-      if(!arg){ termPrint('<span class="err">kill: usage kill &lt;app&gt;</span>'); break; }
+      if(!arg){ termPrint('<span class="err">kill: usage: kill &lt;app&gt;</span>'); break; }
       if(winStates[arg] && winStates[arg].open){ closeWin(arg); termPrint('killed '+arg); }
-      else termPrint('<span class="err">kill: no such process</span>');
+      else termPrint(`<span class="err">kill: no such process: ${escapeHtml(arg)}</span>`);
       break;
     }
     case 'apps': termPrint(APPS.map(a=>a.id).join('  ')); break;
 
-    case 'open': if(APPS.find(a=>a.id===arg)){ openWin(arg); termPrint('opening '+arg+'…'); } else termPrint('<span class="err">open: unknown app. try `apps`</span>'); break;
+    case 'open':
+      if(APPS.find(a=>a.id===arg)){ openWin(arg); }
+      else termPrint('<span class="err">open: unknown app — run `apps` to list available ids</span>');
+      break;
 
     case 'openurl':
+      if(!arg){ termPrint('<span class="err">openurl: usage: openurl &lt;url&gt;</span>'); break; }
       openWin('browser');
       newBrowserTab(/^https?:\/\//.test(arg) ? arg : 'https://'+arg);
       break;
 
-    case 'theme': if(arg){ setTheme(arg); termPrint('theme set to '+arg); } else termPrint('<span class="err">theme: specify a theme name</span>'); break;
-    case 'accent': if(arg){ setAccent(arg); termPrint('accent set'); } else termPrint('<span class="err">accent: specify a css color</span>'); break;
-    case 'wallpaper': if(arg==='reset'){ document.body.style.background=''; termPrint('wallpaper reset'); } break;
+    case 'theme': if(arg){ setTheme(arg); } else termPrint('<span class="err">theme: specify one of '+THEME_LIST.map(t=>t.id).join(', ')+'</span>'); break;
+    case 'accent': if(arg){ setAccent(arg); } else termPrint('<span class="err">accent: specify a CSS color</span>'); break;
+    case 'wallpaper': if(arg==='reset'){ resetWallpaper(); } else termPrint('<span class="err">wallpaper: usage: wallpaper reset</span>'); break;
 
-    case 'panic': termPrint('<span class="err">KERNEL PANIC!!!</span>'); document.body.style.filter='invert(1)'; setTimeout(()=>document.body.style.filter='',2000); break;
-    case 'crash': document.body.innerHTML = '<h1 style="color:#fff;text-align:center;margin-top:20vh;font-family:monospace;">💀 TetOS crashed<br><small style="font-size:14px;">refresh to reboot</small></h1>'; break;
     case 'reboot': location.reload(); break;
     case 'shutdown': shutdownOS(); break;
     case 'lock': lockScreen(); break;
+    case 'exit': minimizeWin('terminal'); break;
 
-    default: termPrint('<span class="err">command not found: '+escapeHtml(cmd)+'</span> (try `sudo help`)');
+    default: termPrint(`<span class="err">tsh: ${escapeHtml(cmd)}: command not found</span> — try <span class="ok">help</span>`);
   }
-}
-
-function runMatrixEffect(){
-  const overlay = document.createElement('canvas');
-  overlay.style.cssText='position:fixed;inset:0;z-index:99999;background:#000;';
-  document.body.appendChild(overlay);
-  const ctx = overlay.getContext('2d');
-  function size(){ overlay.width=innerWidth; overlay.height=innerHeight; }
-  size();
-  const cols = Math.floor(overlay.width/14);
-  const drops = Array(cols).fill(0);
-  const chars = 'テトタチツテト0123456789';
-  let frames=0;
-  const iv = setInterval(()=>{
-    ctx.fillStyle='rgba(0,0,0,.08)'; ctx.fillRect(0,0,overlay.width,overlay.height);
-    ctx.fillStyle='#ff5fa2'; ctx.font='14px monospace';
-    drops.forEach((y,i)=>{
-      const ch = chars[Math.floor(Math.random()*chars.length)];
-      ctx.fillText(ch, i*14, y*14);
-      drops[i] = y*14>overlay.height && Math.random()>.975 ? 0 : y+1;
-    });
-    frames++;
-    if(frames>220){ clearInterval(iv); overlay.remove(); }
-  }, 40);
-  overlay.onclick = ()=>{ clearInterval(iv); overlay.remove(); };
 }
 
 /* =========================================================================
@@ -1716,7 +2024,7 @@ function buildSettingsApp(root){
     <div class="settings-section">
       <h3>🖼 Custom Wallpaper</h3>
       <input type="file" accept="image/*" onchange="setCustomBG(this)">
-      <br><button onclick="document.body.style.background='';toast('Wallpaper reset','🖼')">Reset wallpaper</button>
+      <br><button onclick="resetWallpaper()">Reset wallpaper</button>
     </div>
     <div class="settings-section">
       <h3>🗄 System</h3>
@@ -1725,7 +2033,7 @@ function buildSettingsApp(root){
     </div>
     <div class="settings-section">
       <h3>ℹ️ About</h3>
-      <div style="font-size:12px;opacity:.75;">TetOS 2.0 — a fully in-browser desktop, running entirely client-side. No data leaves your machine.</div>
+      <div style="font-size:12px;opacity:.75;">TetOS 2.1 — an in-browser desktop. Your files, notes, and theme are saved automatically and will still be here next time you open this.</div>
     </div>
   `;
   const tr = document.getElementById('themeRow');
@@ -1750,12 +2058,17 @@ function setTheme(theme){
   document.body.className = '';
   document.body.style.background = '';
   document.body.classList.add(theme);
+  currentSettings.theme = theme;
+  currentSettings.wallpaper = null;
+  persistSettings();
   toast('Theme set to '+theme.replace('teto-',''),'🎨');
   if(document.getElementById('themeRow')) buildSettingsApp(document.getElementById('content-settings'));
 }
 function setAccent(color){
   document.documentElement.style.setProperty('--accent', color);
   document.documentElement.style.setProperty('--bar-grad', `linear-gradient(90deg, ${color}, ${color})`);
+  currentSettings.accent = color;
+  persistSettings();
   toast('Accent updated','🎨');
 }
 function setCustomBG(input){
@@ -1765,9 +2078,19 @@ function setCustomBG(input){
   reader.onload = ()=>{
     document.body.className = '';
     document.body.style.background = `url(${reader.result}) center / cover no-repeat`;
+    currentSettings.wallpaper = reader.result;
+    persistSettings();
     toast('Wallpaper updated','🖼');
   };
   reader.readAsDataURL(file);
+}
+function resetWallpaper(){
+  document.body.style.background = '';
+  document.body.className = '';
+  document.body.classList.add(currentSettings.theme || 'teto-classic');
+  currentSettings.wallpaper = null;
+  persistSettings();
+  toast('Wallpaper reset','🖼');
 }
 function resetVFS(){
   VFS.root.children.home.children.teto.children.Documents.children = {
@@ -1775,6 +2098,7 @@ function resetVFS(){
   };
   VFS.root.children.home.children.teto.children.Pictures.children = {};
   VFS.root.children.home.children.teto.children.Music.children = {};
+  persistVFS();
   refreshFiles();
   toast('File system reset','🗄');
 }
