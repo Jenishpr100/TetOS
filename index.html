@@ -1,132 +1,1787 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>TetOS</title>
-  <link rel="stylesheet" href="style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TetOS</title>
+<style>
+:root{
+  --accent:#ff5fa2;
+  --accent-dark:#e8438a;
+  --accent2:#40e0d0;
+  --bar-grad: linear-gradient(90deg,var(--accent),var(--accent-dark));
+  --win-bg:#ffffff;
+  --win-text:#222;
+  --taskbar-bg:rgba(30,10,25,.55);
+  --radius:10px;
+  --font: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;height:100%;font-family:var(--font);}
+body{
+  height:100vh;width:100vw;
+  overflow:hidden;
+  background:linear-gradient(135deg,#ff5fa2,#ffc0da);
+  background-size:cover;
+  background-position:center;
+  position:relative;
+  user-select:none;
+  color:var(--win-text);
+}
+body.no-select *{user-select:none;}
+
+/* ===== BOOT SCREEN ===== */
+#boot{
+  position:fixed;inset:0;background:#0a0510;z-index:99999;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  color:#ff8fc4;font-family:monospace;transition:opacity .6s ease;
+}
+#boot .logo{font-size:52px;font-weight:800;letter-spacing:2px;text-shadow:0 0 20px #ff5fa2;}
+#boot .sub{opacity:.7;margin-top:6px;font-size:13px;}
+#boot .bar{width:280px;height:6px;background:#2a1522;border-radius:4px;margin-top:26px;overflow:hidden;}
+#boot .fill{height:100%;width:0%;background:linear-gradient(90deg,#ff5fa2,#40e0d0);animation:bootfill 1.8s ease forwards;}
+@keyframes bootfill{to{width:100%;}}
+#boot.hidden{opacity:0;pointer-events:none;}
+
+/* ===== LOCK SCREEN ===== */
+#lock{
+  position:fixed;inset:0;z-index:9998;
+  background:linear-gradient(160deg,#ff5fa2,#7b3fa0 60%,#2c1a3a);
+  color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  cursor:pointer;
+  transition:transform .5s ease, opacity .5s ease;
+}
+#lock.hidden{transform:translateY(-100%);opacity:0;pointer-events:none;}
+#lock .time{font-size:74px;font-weight:200;}
+#lock .date{font-size:16px;opacity:.85;margin-top:4px;}
+#lock .hint{position:absolute;bottom:60px;font-size:13px;opacity:.8;animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:.4}50%{opacity:.9}}
+
+/* ===== DESKTOP ===== */
+#desktop{
+  position:absolute;inset:0;bottom:44px;
+  padding:14px;
+  display:flex;flex-direction:column;flex-wrap:wrap;
+  align-content:flex-start;
+  gap:4px;
+}
+.icon{
+  width:84px;height:84px;
+  color:#fff;cursor:pointer;text-align:center;
+  padding:8px 4px;border-radius:8px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-size:30px;
+  text-shadow:0 1px 4px rgba(0,0,0,.4);
+  transition:background .15s;
+}
+.icon:hover{background:rgba(255,255,255,.18);}
+.icon.selected{background:rgba(255,255,255,.32);outline:1px dashed rgba(255,255,255,.7);}
+.icon span{display:block;font-size:11px;margin-top:4px;font-weight:600;text-shadow:0 1px 3px rgba(0,0,0,.6);}
+
+/* ===== WINDOW ===== */
+.window{
+  position:absolute;
+  width:460px;height:340px;
+  min-width:260px;min-height:160px;
+  background:var(--win-bg);
+  display:none;
+  border-radius:var(--radius);
+  box-shadow:0 20px 45px rgba(0,0,0,.35);
+  overflow:hidden;
+  flex-direction:column;
+  border:1px solid rgba(0,0,0,.06);
+}
+.window.open{display:flex;}
+.window.focused{box-shadow:0 25px 60px rgba(0,0,0,.5);}
+.window.minimized{display:none !important;}
+.window.closing{animation:winClose .15s ease forwards;}
+.window.opening{animation:winOpen .18s ease;}
+@keyframes winOpen{from{transform:scale(.92);opacity:0;}to{transform:scale(1);opacity:1;}}
+@keyframes winClose{to{transform:scale(.92);opacity:0;}}
+
+.bar{
+  background:var(--bar-grad);
+  color:white;
+  padding:0 4px 0 12px;
+  height:36px;
+  display:flex;align-items:center;justify-content:space-between;
+  cursor:move;
+  font-size:13px;font-weight:600;
+  flex-shrink:0;
+}
+.bar .title{display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.controls{display:flex;}
+.controls button{
+  background:none;border:none;color:white;cursor:pointer;
+  width:34px;height:36px;font-size:14px;
+  display:flex;align-items:center;justify-content:center;
+  opacity:.9;
+}
+.controls button:hover{background:rgba(255,255,255,.22);}
+.controls button.close-btn:hover{background:#e04b5c;}
+
+.content{
+  padding:10px;
+  flex:1;
+  overflow:auto;
+  position:relative;
+  background:var(--win-bg);
+}
+.content.no-pad{padding:0;}
+
+.resize{
+  width:14px;height:14px;
+  position:absolute;right:0;bottom:0;
+  cursor:nwse-resize;
+  background:transparent;
+}
+.resize::after{
+  content:"";position:absolute;right:3px;bottom:3px;width:7px;height:7px;
+  border-right:2px solid var(--accent);border-bottom:2px solid var(--accent);
+}
+
+textarea.editor-area{width:100%;height:100%;border:none;resize:none;outline:none;font-family:'Consolas',monospace;font-size:14px;padding:6px;}
+
+/* ===== TERMINAL ===== */
+.terminal{background:#0c0c14;color:#7CFC9A;font-family:'Consolas',monospace;font-size:13px;padding:8px;}
+#termOut{height:calc(100% - 22px);overflow-y:auto;white-space:pre-wrap;line-height:1.4;}
+#termOut .cmdline{color:#9ad8ff;}
+#termOut .err{color:#ff6b6b;}
+#termOut .ok{color:#7CFC9A;}
+.term-inputrow{display:flex;align-items:center;gap:4px;}
+.term-inputrow .prompt{color:#ff8fc4;flex-shrink:0;}
+#termIn{flex:1;background:transparent;color:#7CFC9A;border:none;outline:none;font-family:inherit;font-size:13px;}
+
+/* ===== FILES APP ===== */
+.files-wrap{display:flex;flex-direction:column;height:100%;}
+.files-toolbar{display:flex;align-items:center;gap:6px;padding:6px 8px;background:#f5eef2;border-bottom:1px solid #eadbe3;font-size:12px;flex-shrink:0;}
+.files-toolbar button{border:none;background:#fff;border-radius:6px;padding:4px 8px;cursor:pointer;font-size:12px;box-shadow:0 1px 2px rgba(0,0,0,.1);}
+.files-toolbar button:hover{background:var(--accent);color:#fff;}
+.breadcrumb{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#8a5570;}
+.breadcrumb span{cursor:pointer;}
+.breadcrumb span:hover{text-decoration:underline;}
+.files-grid{flex:1;overflow:auto;display:flex;flex-wrap:wrap;align-content:flex-start;gap:2px;padding:10px;}
+.file-item{width:82px;text-align:center;padding:8px 4px;border-radius:8px;cursor:pointer;font-size:11px;}
+.file-item .fi-icon{font-size:30px;}
+.file-item span{display:block;margin-top:3px;word-break:break-word;}
+.file-item:hover{background:#fbe8f1;}
+.file-item.selected{background:#ffd3e6;outline:1px dashed var(--accent);}
+.files-empty{opacity:.5;padding:30px;text-align:center;width:100%;}
+
+/* ===== BROWSER ===== */
+.browser{padding:0;display:flex;flex-direction:column;}
+.browser-bar{display:flex;gap:4px;padding:6px;background:#eee;align-items:center;flex-shrink:0;}
+.browser-bar input{flex:1;padding:6px 8px;border-radius:14px;border:1px solid #ccc;font-size:12px;}
+.browser-bar button{border:none;background:#fff;border-radius:6px;padding:5px 9px;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.15);}
+.browser-bar button:hover{background:var(--accent);color:#fff;}
+.browser-tabs{display:flex;gap:2px;background:#e2d3da;padding:4px 4px 0;flex-shrink:0;overflow-x:auto;}
+.browser-tab{background:#f5eef2;padding:5px 10px;border-radius:8px 8px 0 0;font-size:11px;cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap;}
+.browser-tab.active{background:#fff;font-weight:700;}
+.browser-tab .x{opacity:.5;}
+.browser-tab .x:hover{opacity:1;color:red;}
+.browser-newtab{padding:5px 9px;cursor:pointer;font-size:14px;color:#8a5570;}
+.browser-body{flex:1;position:relative;background:#fff;}
+.browser-body iframe{width:100%;height:100%;border:none;}
+.browser-fallback{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#fff;color:#555;font-size:13px;text-align:center;padding:20px;}
+.browser-fallback button{background:var(--accent);color:#fff;border:none;padding:8px 16px;border-radius:8px;cursor:pointer;font-size:13px;}
+.browser-links{display:flex;flex-wrap:wrap;gap:8px;padding:10px;justify-content:center;}
+.quick-link{background:#f5eef2;padding:6px 12px;border-radius:14px;font-size:12px;cursor:pointer;}
+.quick-link:hover{background:var(--accent);color:#fff;}
+
+/* ===== VM ===== */
+.vm-wrap{display:flex;flex-direction:column;height:100%;}
+.vm-tabs{display:flex;gap:2px;background:#eee;padding:4px;flex-shrink:0;}
+.vm-tabs button{flex:1;padding:6px;border:none;background:#fff;cursor:pointer;font-size:12px;border-radius:6px;}
+.vm-tabs button.active{background:var(--accent);color:#fff;}
+.vm-panes{flex:1;display:flex;flex-direction:column;position:relative;min-height:0;}
+.vm-panes textarea{flex:1;width:100%;border:none;outline:none;resize:none;font-family:monospace;font-size:12px;padding:8px;display:none;}
+.vm-panes textarea.active{display:block;}
+.vm-controls{display:flex;gap:6px;padding:6px;background:#eee;flex-shrink:0;}
+.vm-controls button{border:none;background:var(--accent);color:#fff;border-radius:6px;padding:6px 12px;cursor:pointer;font-size:12px;}
+.vm-out{flex:1;display:flex;flex-direction:column;border-top:2px solid var(--accent);}
+.vm-out iframe{flex:1;border:none;background:#fff;}
+.vm-console{height:70px;background:#111;color:#0f0;font-family:monospace;font-size:11px;overflow-y:auto;padding:4px 8px;flex-shrink:0;}
+
+/* ===== SETTINGS ===== */
+.settings-section{margin-bottom:16px;}
+.settings-section h3{margin:0 0 8px;font-size:14px;color:var(--accent-dark);}
+.theme-row,.accent-row{display:flex;flex-wrap:wrap;gap:8px;}
+.theme-swatch{width:60px;height:40px;border-radius:8px;cursor:pointer;border:2px solid transparent;}
+.theme-swatch.active{border-color:#333;}
+.accent-dot{width:28px;height:28px;border-radius:50%;cursor:pointer;border:2px solid transparent;}
+.accent-dot.active{border-color:#333;}
+.settings-section input[type=file],.settings-section button{margin-top:4px;}
+.settings-section button{border:none;background:var(--accent);color:#fff;padding:6px 12px;border-radius:8px;cursor:pointer;font-size:12px;}
+.toggle-row{display:flex;align-items:center;gap:8px;margin-bottom:6px;}
+
+/* ===== CALC ===== */
+.calc-wrap{display:flex;flex-direction:column;height:100%;}
+.calc-screen{background:#1b1023;color:#fff;font-size:26px;text-align:right;padding:14px 10px;border-radius:8px;margin-bottom:8px;overflow:hidden;text-overflow:ellipsis;}
+.calc-grid{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;}
+.calc-grid button{border:none;border-radius:8px;background:#f5eef2;font-size:16px;cursor:pointer;}
+.calc-grid button:hover{background:var(--accent);color:#fff;}
+.calc-grid button.op{background:#ffd3e6;}
+.calc-grid button.eq{background:var(--accent);color:#fff;grid-row:span 2;}
+
+/* ===== PAINT ===== */
+.paint-wrap{display:flex;flex-direction:column;height:100%;}
+.paint-toolbar{display:flex;gap:6px;align-items:center;padding:6px;background:#eee;flex-shrink:0;flex-wrap:wrap;}
+.paint-toolbar input[type=color]{width:30px;height:26px;border:none;padding:0;background:none;}
+.paint-toolbar button{border:none;background:#fff;border-radius:6px;padding:5px 9px;cursor:pointer;font-size:12px;}
+.paint-toolbar button:hover{background:var(--accent);color:#fff;}
+.paint-canvas-wrap{flex:1;overflow:auto;background:#ddd;}
+#paintCanvas{background:#fff;cursor:crosshair;display:block;}
+
+/* ===== MUSIC ===== */
+.music-wrap{display:flex;flex-direction:column;height:100%;padding:4px;}
+.music-art{height:110px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:44px;margin-bottom:8px;flex-shrink:0;}
+.music-track{font-weight:700;font-size:13px;text-align:center;}
+.music-controls{display:flex;justify-content:center;gap:14px;margin:10px 0;flex-shrink:0;}
+.music-controls button{border:none;background:var(--accent);color:#fff;width:38px;height:38px;border-radius:50%;cursor:pointer;font-size:15px;}
+.music-list{flex:1;overflow:auto;border-top:1px solid #eee;}
+.music-item{padding:6px 8px;font-size:12px;cursor:pointer;border-radius:6px;}
+.music-item:hover,.music-item.playing{background:#ffe3ef;}
+
+/* ===== TASK MANAGER ===== */
+.tm-wrap{font-size:12px;}
+.tm-row{display:flex;justify-content:space-between;padding:6px 4px;border-bottom:1px solid #f0e5ea;align-items:center;}
+.tm-row button{border:none;background:#ff5f5f;color:#fff;border-radius:5px;padding:3px 8px;cursor:pointer;font-size:11px;}
+.tm-bar-bg{background:#eee;border-radius:4px;height:8px;overflow:hidden;margin-top:6px;}
+.tm-bar-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));}
+
+/* ===== PHOTOS ===== */
+.photo-grid{display:flex;flex-wrap:wrap;gap:8px;}
+.photo-grid img{width:100px;height:100px;object-fit:cover;border-radius:8px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.15);}
+.photo-view{position:absolute;inset:0;background:#000;display:none;align-items:center;justify-content:center;z-index:5;}
+.photo-view img{max-width:92%;max-height:92%;object-fit:contain;}
+.photo-view.open{display:flex;}
+.photo-view .pv-close{position:absolute;top:10px;right:14px;color:#fff;font-size:22px;cursor:pointer;}
+
+/* ===== CONTEXT MENU ===== */
+#ctxMenu{position:fixed;background:#fff;border-radius:8px;box-shadow:0 8px 25px rgba(0,0,0,.3);padding:4px;z-index:99000;display:none;min-width:170px;font-size:13px;}
+#ctxMenu div{padding:7px 12px;border-radius:5px;cursor:pointer;}
+#ctxMenu div:hover{background:var(--accent);color:#fff;}
+#ctxMenu hr{border:none;border-top:1px solid #eee;margin:4px 0;}
+
+/* ===== TASKBAR ===== */
+#taskbar{
+  position:fixed;bottom:0;left:0;right:0;height:44px;
+  background:var(--taskbar-bg);backdrop-filter:blur(10px);
+  display:flex;align-items:center;padding:0 8px;gap:6px;
+  z-index:9000;color:#fff;font-size:13px;
+}
+#startBtn{
+  background:var(--bar-grad);border:none;color:#fff;font-weight:700;
+  padding:8px 16px;border-radius:8px;cursor:pointer;font-size:13px;
+  display:flex;align-items:center;gap:6px;
+}
+#startBtn:hover{filter:brightness(1.1);}
+#taskWindows{display:flex;gap:4px;flex:1;overflow-x:auto;}
+.task-btn{
+  background:rgba(255,255,255,.12);border:none;color:#fff;padding:6px 12px;
+  border-radius:6px;cursor:pointer;font-size:12px;white-space:nowrap;
+  display:flex;align-items:center;gap:5px;
+}
+.task-btn.active{background:rgba(255,255,255,.32);}
+#trayArea{display:flex;align-items:center;gap:10px;font-size:12px;padding-right:6px;}
+#searchBoxTask{background:rgba(255,255,255,.15);border:none;color:#fff;border-radius:6px;padding:6px 8px;font-size:12px;width:120px;}
+#searchBoxTask::placeholder{color:rgba(255,255,255,.7);}
+#clockWrap{text-align:right;cursor:pointer;line-height:1.1;}
+#clock{font-weight:700;}
+#dateSmall{font-size:10px;opacity:.85;}
+
+/* ===== START MENU ===== */
+#startMenu{
+  position:fixed;bottom:50px;left:8px;width:300px;max-height:440px;
+  background:rgba(255,255,255,.97);backdrop-filter:blur(6px);
+  border-radius:12px;box-shadow:0 15px 40px rgba(0,0,0,.35);
+  display:none;flex-direction:column;padding:12px;z-index:9500;
+  overflow:hidden;
+}
+#startMenu.open{display:flex;}
+#startSearch{width:100%;padding:8px 10px;border-radius:8px;border:1px solid #eee;margin-bottom:10px;font-size:13px;}
+.start-apps{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;overflow-y:auto;flex:1;}
+.start-app{
+  display:flex;flex-direction:column;align-items:center;gap:4px;
+  padding:10px 4px;border-radius:8px;cursor:pointer;font-size:11px;text-align:center;
+}
+.start-app:hover{background:#ffe3ef;}
+.start-app .sa-icon{font-size:26px;}
+.start-footer{display:flex;justify-content:space-between;margin-top:8px;padding-top:8px;border-top:1px solid #eee;font-size:12px;}
+.start-footer button{border:none;background:none;cursor:pointer;font-size:12px;color:#8a5570;padding:6px 8px;border-radius:6px;}
+.start-footer button:hover{background:#ffe3ef;}
+
+/* ===== TOASTS ===== */
+#toastWrap{position:fixed;top:16px;right:16px;display:flex;flex-direction:column;gap:8px;z-index:99500;}
+.toast{
+  background:rgba(20,10,20,.9);color:#fff;padding:10px 16px;border-radius:8px;
+  font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.3);
+  animation:toastIn .25s ease, toastOut .3s ease 2.7s forwards;
+  max-width:260px;
+}
+@keyframes toastIn{from{transform:translateX(30px);opacity:0;}to{transform:translateX(0);opacity:1;}}
+@keyframes toastOut{to{transform:translateX(30px);opacity:0;}}
+
+/* ===== SCROLLBAR ===== */
+::-webkit-scrollbar{width:9px;height:9px;}
+::-webkit-scrollbar-thumb{background:#ffb6d5;border-radius:6px;}
+::-webkit-scrollbar-track{background:transparent;}
+
+/* ===== THEMES ===== */
+body.teto-classic{background:linear-gradient(135deg,#ff5fa2,#40e0d0);}
+body.teto-dark{--win-bg:#1f1a24;--win-text:#eee;--taskbar-bg:rgba(10,5,10,.7);background:linear-gradient(135deg,#1a1a1a,#5e2350);}
+body.teto-dark .content{color:#eee;}
+body.teto-dark .files-toolbar,body.teto-dark .browser-bar,body.teto-dark .vm-tabs,body.teto-dark .paint-toolbar{background:#2a2430;color:#eee;}
+body.teto-dark .files-toolbar button, body.teto-dark .browser-bar button{background:#3a3240;color:#eee;}
+body.teto-dark .breadcrumb{color:#d3a9c4;}
+body.teto-sky{background:linear-gradient(135deg,#87ceeb,#ffb6c1);}
+body.teto-glitch{
+  background:repeating-linear-gradient(45deg,#ff5fa2,#ff5fa2 10px,#40e0d0 10px,#40e0d0 20px);
+  animation:glitchBG 6s infinite linear;
+}
+body.teto-mint{background:linear-gradient(135deg,#8ee6c8,#c6f1e0);}
+body.teto-sunset{background:linear-gradient(135deg,#ff7e5f,#feb47b,#ff5fa2);}
+@keyframes glitchBG{0%{filter:hue-rotate(0deg);}100%{filter:hue-rotate(360deg);}}
+
+@media (max-width:700px){
+  .window{width:92vw !important;height:70vh !important;left:4vw !important;top:8vh !important;}
+  .icon{width:70px;height:70px;font-size:24px;}
+  #startMenu{width:88vw;}
+}
+</style>
 </head>
-<body>
+<body class="teto-classic">
 
-<div id="desktop">
-  <div class="icon" onclick="openWin('files')">📁<span>Files</span></div>
-  <div class="icon" onclick="openWin('browser')">🌐<span>Browser</span></div>
-  <div class="icon" onclick="openWin('notes')">📝<span>Notes</span></div>
-  <div class="icon" onclick="openWin('terminal')">💻<span>Terminal</span></div>
-  <div class="icon" onclick="openWin('settings')">⚙️<span>Settings</span></div>
+<!-- ================= BOOT ================= -->
+<div id="boot">
+  <div class="logo">TetOS</div>
+  <div class="sub">Kasane Teto Operating System — v2.0</div>
+  <div class="bar"><div class="fill"></div></div>
 </div>
 
-<!-- WINDOW TEMPLATE -->
-<div class="window" id="terminal">
-  <div class="bar">
-    Terminal
-    <div class="controls">
-      <button onclick="maximizeWin(this)">⬜</button>
-      <button onclick="closeWin('terminal')">✖</button>
-    </div>
-  </div>
-  <div class="content terminal">
-    <div id="termOut"></div>
-    <input id="termIn" placeholder=">">
-  </div>
-  <div class="resize"></div>
+<!-- ================= LOCK SCREEN ================= -->
+<div id="lock">
+  <div class="time" id="lockTime">00:00</div>
+  <div class="date" id="lockDate">Loading…</div>
+  <div class="hint">Click anywhere to unlock</div>
 </div>
 
-<div class="window" id="files">
-  <div class="bar">
-    File Explorer
-    <div class="controls">
-      <button onclick="maximizeWin(this)">⬜</button>
-      <button onclick="closeWin('files')">✖</button>
-    </div>
-  </div>
-  <div class="content">
-    <p>📁 Documents</p>
-    <p>📁 Music</p>
-    <p>📄 teto.txt</p>
-  </div>
-  <div class="resize"></div>
-</div>
+<!-- ================= DESKTOP ================= -->
+<div id="desktop"></div>
 
-<div class="window" id="notes">
-  <div class="bar">
-    Notes
-    <div class="controls">
-      <button onclick="maximizeWin(this)">⬜</button>
-      <button onclick="closeWin('notes')">✖</button>
-    </div>
-  </div>
-  <div class="content">
-    <textarea placeholder="write stuff..."></textarea>
-  </div>
-  <div class="resize"></div>
-</div>
+<div id="ctxMenu"></div>
+<div id="toastWrap"></div>
 
+<!-- ================= WINDOWS (containers injected by JS, static shells below) ================= -->
+<div id="windows"></div>
 
-<div class="window" id="browser">
-  <div class="bar">
-    Browser
-    <div class="controls">
-      <button onclick="maximizeWin(this)">⬜</button>
-      <button onclick="closeWin('browser')">✖</button>
-    </div>
-  </div>
-
-  <div class="content browser">
-    <div class="browser-bar">
-      <input id="browserURL" placeholder="https://example.com">
-      <button onclick="goURL()">Go</button>
-    </div>
-
-    <iframe id="browserView"></iframe>
-  </div>
-
-  <div class="resize"></div>
-</div>
-
-
-<div class="window" id="settings">
-  <div class="bar">
-    Settings
-    <div class="controls">
-      <button onclick="maximizeWin(this)">⬜</button>
-      <button onclick="closeWin('settings')">✖</button>
-    </div>
-  </div>
-
-  <div class="content">
-    <h3>🎀 TetOS Themes</h3>
-
-    <button onclick="setTheme('teto-classic')">Teto Classic</button>
-    <button onclick="setTheme('teto-dark')">Teto Dark</button>
-    <button onclick="setTheme('teto-sky')">Teto Sky</button>
-    <button onclick="setTheme('teto-glitch')">Teto Glitch</button>
-
-    <hr>
-
-    <h3>🖼 Custom Background</h3>
-    <input type="file" accept="image/*" onchange="setCustomBG(this)">
-  </div>
-
-  <div class="resize"></div>
-</div>
-
-
-
-
-
-
+<!-- ================= TASKBAR ================= -->
 <div id="taskbar">
-  <button onclick="toggleStart()">Start</button>
-  <span id="clock"></span>
+  <button id="startBtn" onclick="toggleStart()">🍞 <span>Start</span></button>
+  <div id="taskWindows"></div>
+  <div id="trayArea">
+    <input id="searchBoxTask" placeholder="🔍 Search apps…" oninput="taskbarSearch(this.value)">
+    <span title="Volume">🔊</span>
+    <span title="Battery">🔋</span>
+    <div id="clockWrap" onclick="toggleStart()">
+      <div id="clock">00:00</div>
+      <div id="dateSmall">—</div>
+    </div>
+  </div>
 </div>
 
+<!-- ================= START MENU ================= -->
 <div id="startMenu">
-  <button onclick="openWin('files')">Files</button>
-  <button onclick="openWin('browser')">Browser</button>
-  <button onclick="openWin('notes')">Notes</button>
-  <button onclick="openWin('terminal')">Terminal</button>
+  <input id="startSearch" placeholder="Type to search apps or run a command…" oninput="taskbarSearch(this.value)" onkeydown="startSearchKey(event)">
+  <div class="start-apps" id="startApps"></div>
+  <div class="start-footer">
+    <button onclick="lockScreen()">🔒 Lock</button>
+    <button onclick="rebootOS()">🔄 Restart</button>
+    <button onclick="shutdownOS()">⏻ Shut down</button>
+  </div>
 </div>
 
-<script src="script.js"></script>
+<script>
+/* =========================================================================
+   TetOS — a single-file, in-browser desktop environment
+   ========================================================================= */
+
+/* ---------- app registry ---------- */
+const APPS = [
+  {id:'files',    name:'Files',      icon:'📁', desktop:true},
+  {id:'browser',  name:'Browser',    icon:'🌐', desktop:true},
+  {id:'notes',    name:'Notes',      icon:'📝', desktop:true},
+  {id:'terminal', name:'Terminal',   icon:'💻', desktop:true},
+  {id:'vm',       name:'VM Sandbox', icon:'🧪', desktop:true},
+  {id:'paint',    name:'Paint',      icon:'🎨', desktop:true},
+  {id:'calc',     name:'Calculator', icon:'🧮', desktop:true},
+  {id:'music',    name:'Music',      icon:'🎵', desktop:false},
+  {id:'photos',   name:'Photos',     icon:'🖼️', desktop:false},
+  {id:'taskmgr',  name:'Task Manager', icon:'📊', desktop:false},
+  {id:'settings', name:'Settings',   icon:'⚙️', desktop:true},
+];
+
+let z = 10;
+let winStates = {}; // id -> {open,min,max,x,y,w,h}
+let focusedWin = null;
+
+/* =========================================================================
+   VIRTUAL FILE SYSTEM
+   ========================================================================= */
+const VFS = {
+  root: {
+    type:'folder',
+    children:{
+      'home':{type:'folder', children:{
+        'teto':{type:'folder', children:{
+          'Documents':{type:'folder', children:{
+            'welcome.txt':{type:'file', content:'Welcome to TetOS!\n\nThis is a fully in-browser desktop.\nEverything here — files, the terminal, the VM — lives in memory for this session.\n\nType `sudo help` in the Terminal for a command list.'},
+            'todo.txt':{type:'file', content:'- feed teto\n- fix prod\n- touch grass'}
+          }},
+          'Music':{type:'folder', children:{}},
+          'Pictures':{type:'folder', children:{}},
+          'Projects':{type:'folder', children:{
+            'hello.js':{type:'file', content:'console.log("hello from TetOS!");'}
+          }},
+          'readme.md':{type:'file', content:'# TetOS\n\nA pink little web operating system.\n\nRun `sudo help` in the terminal, or open the VM Sandbox app to write and run your own HTML/CSS/JS.'}
+        }}
+      }},
+      'bin':{type:'folder', children:{}},
+      'etc':{type:'folder', children:{
+        'motd':{type:'file', content:'Kasane Teto is running this OS fr'}
+      }}
+    }
+  }
+};
+
+function splitPath(p){
+  return p.split('/').filter(Boolean);
+}
+function getNode(path){
+  const parts = splitPath(path);
+  let node = VFS.root;
+  for(const part of parts){
+    if(node.type !== 'folder' || !node.children[part]) return null;
+    node = node.children[part];
+  }
+  return node;
+}
+function getParent(path){
+  const parts = splitPath(path);
+  const name = parts.pop();
+  const parent = getNode('/' + parts.join('/'));
+  return {parent, name};
+}
+function normalizePath(base, target){
+  if(!target) return base;
+  if(target === '~') return '/home/teto';
+  if(target.startsWith('/')) var parts = splitPath(target);
+  else var parts = splitPath(base).concat(splitPath(target));
+  const out = [];
+  for(const p of parts){
+    if(p === '.') continue;
+    if(p === '..') out.pop();
+    else out.push(p);
+  }
+  return '/' + out.join('/');
+}
+function pathExists(path){ return !!getNode(path); }
+function isFolder(path){ const n=getNode(path); return n && n.type==='folder'; }
+function isFile(path){ const n=getNode(path); return n && n.type==='file'; }
+
+function vfsCreate(path, type, content){
+  const {parent, name} = getParent(path);
+  if(!parent || parent.type!=='folder') return false;
+  if(parent.children[name]) return false;
+  parent.children[name] = type==='folder' ? {type:'folder', children:{}} : {type:'file', content: content||''};
+  return true;
+}
+function vfsDelete(path){
+  const {parent, name} = getParent(path);
+  if(!parent || !parent.children[name]) return false;
+  delete parent.children[name];
+  return true;
+}
+function vfsRename(path, newName){
+  const {parent, name} = getParent(path);
+  if(!parent || !parent.children[name]) return false;
+  if(parent.children[newName]) return false;
+  parent.children[newName] = parent.children[name];
+  delete parent.children[name];
+  return true;
+}
+function vfsMove(path, destFolder){
+  const {parent, name} = getParent(path);
+  const dest = getNode(destFolder);
+  if(!parent || !dest || dest.type!=='folder') return false;
+  if(dest.children[name]) return false;
+  dest.children[name] = parent.children[name];
+  delete parent.children[name];
+  return true;
+}
+
+/* =========================================================================
+   BOOT / LOCK
+   ========================================================================= */
+window.addEventListener('load', ()=>{
+  buildDesktopIcons();
+  buildStartMenu();
+  buildWindows();
+  tickClock();
+  setInterval(tickClock, 1000);
+  setTimeout(()=>{
+    document.getElementById('boot').classList.add('hidden');
+    setTimeout(()=>document.getElementById('boot').remove(), 700);
+  }, 1900);
+});
+document.getElementById('lock').addEventListener('click', ()=>{
+  document.getElementById('lock').classList.add('hidden');
+});
+function lockScreen(){
+  toggleStart(false);
+  document.getElementById('lock').classList.remove('hidden');
+}
+function rebootOS(){ location.reload(); }
+function shutdownOS(){
+  document.body.innerHTML = `<div style="height:100vh;display:flex;align-items:center;justify-content:center;background:#000;color:#fff;font-family:monospace;font-size:20px;">TetOS has shut down. Refresh to power on.</div>`;
+}
+function tickClock(){
+  const d = new Date();
+  const t = d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+  const ds = d.toLocaleDateString([], {weekday:'short', month:'short', day:'numeric'});
+  document.getElementById('clock').textContent = t;
+  document.getElementById('dateSmall').textContent = ds;
+  const lt = document.getElementById('lockTime');
+  if(lt){ lt.textContent = t; document.getElementById('lockDate').textContent = ds; }
+}
+
+/* =========================================================================
+   TOASTS
+   ========================================================================= */
+function toast(msg, icon){
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = (icon||'✨') + '  ' + msg;
+  document.getElementById('toastWrap').appendChild(el);
+  setTimeout(()=>el.remove(), 3000);
+}
+
+/* =========================================================================
+   DESKTOP ICONS + START MENU
+   ========================================================================= */
+function buildDesktopIcons(){
+  const wrap = document.getElementById('desktop');
+  wrap.innerHTML = '';
+  APPS.filter(a=>a.desktop).forEach(a=>{
+    const d = document.createElement('div');
+    d.className = 'icon';
+    d.ondblclick = ()=>openWin(a.id);
+    d.onclick = (e)=>{ document.querySelectorAll('.icon').forEach(i=>i.classList.remove('selected')); d.classList.add('selected'); e.stopPropagation(); };
+    d.innerHTML = `${a.icon}<span>${a.name}</span>`;
+    wrap.appendChild(d);
+  });
+}
+function buildStartMenu(){
+  const wrap = document.getElementById('startApps');
+  wrap.innerHTML = '';
+  APPS.forEach(a=>{
+    const d = document.createElement('div');
+    d.className = 'start-app';
+    d.onclick = ()=>{ openWin(a.id); toggleStart(false); };
+    d.innerHTML = `<div class="sa-icon">${a.icon}</div><div>${a.name}</div>`;
+    d.dataset.name = a.name.toLowerCase();
+    wrap.appendChild(d);
+  });
+}
+function toggleStart(force){
+  const m = document.getElementById('startMenu');
+  const show = force===undefined ? !m.classList.contains('open') : force;
+  m.classList.toggle('open', show);
+  if(show){ document.getElementById('startSearch').value=''; taskbarSearch(''); document.getElementById('startSearch').focus(); }
+}
+function taskbarSearch(q){
+  q = q.toLowerCase();
+  document.querySelectorAll('.start-app').forEach(el=>{
+    el.style.display = el.dataset.name.includes(q) ? 'flex' : 'none';
+  });
+}
+function startSearchKey(e){
+  if(e.key==='Enter'){
+    const first = [...document.querySelectorAll('.start-app')].find(el=>el.style.display!=='none');
+    if(first) first.click();
+  }
+}
+document.addEventListener('click', (e)=>{
+  if(!e.target.closest('#startMenu') && !e.target.closest('#startBtn')) toggleStart(false);
+  if(!e.target.closest('.icon')) document.querySelectorAll('.icon').forEach(i=>i.classList.remove('selected'));
+  document.getElementById('ctxMenu').style.display='none';
+});
+
+/* right click desktop context menu */
+document.getElementById('desktop').addEventListener('contextmenu', (e)=>{
+  e.preventDefault();
+  showCtxMenu(e.clientX, e.clientY, [
+    {label:'🔄 Refresh', fn:()=>toast('Desktop refreshed','🔄')},
+    {label:'🎨 Change wallpaper', fn:()=>openWin('settings')},
+    {label:'🗂️ New folder in Home', fn:()=>{ let n=uniqueName('/home/teto','New Folder'); vfsCreate('/home/teto/'+n,'folder'); toast('Folder created: '+n,'📁'); refreshFiles(); }},
+    {label:'💻 Open Terminal here', fn:()=>openWin('terminal')},
+  ]);
+});
+function uniqueName(dir, base){
+  const node = getNode(dir);
+  let name = base, i=1;
+  while(node.children[name]){ name = base+' ('+(i++)+')'; }
+  return name;
+}
+function showCtxMenu(x,y,items){
+  const m = document.getElementById('ctxMenu');
+  m.innerHTML = items.map((it,i)=> it.sep ? '<hr>' : `<div data-i="${i}">${it.label}</div>`).join('');
+  m.style.left = x+'px'; m.style.top = y+'px'; m.style.display='block';
+  [...m.children].forEach((el,i)=>{ if(items[i] && !items[i].sep) el.onclick = items[i].fn; });
+}
+
+/* =========================================================================
+   WINDOW MANAGER
+   ========================================================================= */
+const winDefaults = {
+  files:   {title:'Files',      w:520, h:380, x:80,  y:60},
+  browser: {title:'Browser',    w:640, h:440, x:120, y:50},
+  notes:   {title:'Notes',      w:420, h:340, x:160, y:90},
+  terminal:{title:'Terminal',   w:520, h:340, x:100, y:120},
+  vm:      {title:'VM Sandbox', w:600, h:440, x:140, y:70},
+  paint:   {title:'Paint',      w:520, h:400, x:180, y:60},
+  calc:    {title:'Calculator', w:260, h:360, x:220, y:100},
+  music:   {title:'Music',      w:300, h:400, x:260, y:80},
+  photos:  {title:'Photos',     w:480, h:360, x:200, y:110},
+  taskmgr: {title:'Task Manager',w:380, h:340, x:240, y:90},
+  settings:{title:'Settings',   w:420, h:420, x:300, y:60},
+};
+
+function buildWindows(){
+  const host = document.getElementById('windows');
+  Object.keys(winDefaults).forEach(id=>{
+    const cfg = winDefaults[id];
+    const w = document.createElement('div');
+    w.className = 'window';
+    w.id = 'win-'+id;
+    w.style.left = cfg.x+'px'; w.style.top = cfg.y+'px';
+    w.style.width = cfg.w+'px'; w.style.height = cfg.h+'px';
+    const appMeta = APPS.find(a=>a.id===id);
+    w.innerHTML = `
+      <div class="bar" data-win="${id}">
+        <div class="title">${appMeta.icon} <span>${cfg.title}</span></div>
+        <div class="controls">
+          <button onclick="minimizeWin('${id}')" title="Minimize">🗕</button>
+          <button onclick="maximizeWinId('${id}')" title="Maximize">⬜</button>
+          <button class="close-btn" onclick="closeWin('${id}')" title="Close">✖</button>
+        </div>
+      </div>
+      <div class="content ${['browser','files','vm'].includes(id)?'no-pad':''}" id="content-${id}"></div>
+      <div class="resize"></div>
+    `;
+    host.appendChild(w);
+    makeDraggable(w);
+    makeResizable(w);
+    winStates[id] = {open:false, min:false, max:false};
+  });
+  renderAppContent('files');
+  renderAppContent('browser');
+  renderAppContent('notes');
+  renderAppContent('terminal');
+  renderAppContent('vm');
+  renderAppContent('paint');
+  renderAppContent('calc');
+  renderAppContent('music');
+  renderAppContent('photos');
+  renderAppContent('taskmgr');
+  renderAppContent('settings');
+}
+
+function openWin(id, arg){
+  const w = document.getElementById('win-'+id);
+  if(!w) return;
+  const st = winStates[id];
+  if(!st.open){
+    w.classList.add('open','opening');
+    setTimeout(()=>w.classList.remove('opening'), 200);
+    st.open = true;
+    addTaskBtn(id);
+  }
+  st.min = false;
+  w.classList.remove('minimized');
+  focusWin(id);
+  // app-specific open hooks
+  if(id==='files' && arg) filesNav(arg);
+  if(id==='vm') {} // no-op
+  updateTaskBtns();
+}
+function closeWin(id){
+  const w = document.getElementById('win-'+id);
+  const st = winStates[id];
+  st.open = false; st.min = false;
+  w.classList.remove('open');
+  removeTaskBtn(id);
+}
+function minimizeWin(id){
+  const w = document.getElementById('win-'+id);
+  winStates[id].min = true;
+  w.classList.add('minimized');
+  updateTaskBtns();
+}
+function focusWin(id){
+  const w = document.getElementById('win-'+id);
+  if(!w) return;
+  document.querySelectorAll('.window').forEach(win=>win.classList.remove('focused'));
+  w.style.zIndex = ++z;
+  w.classList.add('focused');
+  focusedWin = id;
+  updateTaskBtns();
+}
+function maximizeWinId(id){
+  const w = document.getElementById('win-'+id);
+  if(!w.dataset.max){
+    w.dataset.old = w.style.cssText;
+    w.style.cssText += `left:0px;top:0px;width:100vw;height:calc(100vh - 44px);z-index:${++z};`;
+    w.dataset.max = 'true';
+  } else {
+    w.style.cssText = w.dataset.old;
+    w.dataset.max = '';
+  }
+  focusWin(id);
+}
+// legacy-name compatibility
+function maximizeWin(btn){ const w = btn.closest('.window'); maximizeWinId(w.id.replace('win-','')); }
+
+function addTaskBtn(id){
+  if(document.getElementById('task-'+id)) return;
+  const meta = APPS.find(a=>a.id===id);
+  const b = document.createElement('button');
+  b.className = 'task-btn';
+  b.id = 'task-'+id;
+  b.innerHTML = `${meta.icon} ${meta.name}`;
+  b.onclick = ()=>{
+    const st = winStates[id];
+    if(st.min || focusedWin!==id){ st.min=false; document.getElementById('win-'+id).classList.remove('minimized'); focusWin(id); }
+    else { minimizeWin(id); }
+  };
+  document.getElementById('taskWindows').appendChild(b);
+}
+function removeTaskBtn(id){ const b = document.getElementById('task-'+id); if(b) b.remove(); }
+function updateTaskBtns(){
+  document.querySelectorAll('.task-btn').forEach(b=>{
+    const id = b.id.replace('task-','');
+    b.classList.toggle('active', focusedWin===id && !winStates[id].min);
+  });
+}
+
+function makeDraggable(win){
+  const bar = win.querySelector('.bar');
+  bar.addEventListener('mousedown', e=>{
+    if(e.target.tagName === 'BUTTON') return;
+    const id = win.id.replace('win-','');
+    focusWin(id);
+    let ox = e.clientX - win.offsetLeft;
+    let oy = e.clientY - win.offsetTop;
+    function move(e){
+      let nx = e.clientX - ox, ny = e.clientY - oy;
+      ny = Math.max(0, ny);
+      win.style.left = nx+'px'; win.style.top = ny+'px';
+    }
+    function up(){ document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); }
+    document.addEventListener('mousemove', move);
+    document.addEventListener('mouseup', up);
+  });
+  bar.addEventListener('dblclick', e=>{
+    if(e.target.tagName==='BUTTON') return;
+    maximizeWinId(win.id.replace('win-',''));
+  });
+  win.addEventListener('mousedown', ()=>focusWin(win.id.replace('win-','')));
+}
+function makeResizable(win){
+  const r = win.querySelector('.resize');
+  r.addEventListener('mousedown', e=>{
+    e.stopPropagation();
+    let ow = win.offsetWidth, oh = win.offsetHeight, ox = e.clientX, oy = e.clientY;
+    function move(e){
+      win.style.width = Math.max(260, ow + e.clientX - ox) + 'px';
+      win.style.height = Math.max(160, oh + e.clientY - oy) + 'px';
+    }
+    function up(){ document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); }
+    document.addEventListener('mousemove', move);
+    document.addEventListener('mouseup', up);
+  });
+}
+document.addEventListener('keydown', e=>{
+  if(e.altKey && e.key==='F4' && focusedWin){ closeWin(focusedWin); e.preventDefault(); }
+  if(e.ctrlKey && e.altKey && e.key.toLowerCase()==='t'){ openWin('terminal'); e.preventDefault(); }
+});
+
+/* =========================================================================
+   APP CONTENT ROUTER
+   ========================================================================= */
+function renderAppContent(id){
+  const c = document.getElementById('content-'+id);
+  const builders = {
+    files: buildFilesApp, browser: buildBrowserApp, notes: buildNotesApp,
+    terminal: buildTerminalApp, vm: buildVmApp, paint: buildPaintApp,
+    calc: buildCalcApp, music: buildMusicApp, photos: buildPhotosApp,
+    taskmgr: buildTaskMgrApp, settings: buildSettingsApp,
+  };
+  builders[id](c);
+}
+
+/* =========================================================================
+   FILES APP
+   ========================================================================= */
+let filesCwd = '/home/teto';
+let filesClipboard = null;
+function buildFilesApp(root){
+  root.innerHTML = `
+    <div class="files-wrap">
+      <div class="files-toolbar">
+        <button onclick="filesUp()">⬆ Up</button>
+        <button onclick="filesNewFolder()">📁+ Folder</button>
+        <button onclick="filesNewFile()">📄+ File</button>
+        <button onclick="filesRefresh()">🔄</button>
+        <div class="breadcrumb" id="filesBreadcrumb"></div>
+      </div>
+      <div class="files-grid" id="filesGrid"></div>
+    </div>
+  `;
+  refreshFiles();
+}
+function filesNav(path){ filesCwd = path; refreshFiles(); openWin('files'); }
+function filesUp(){
+  const parts = splitPath(filesCwd);
+  parts.pop();
+  filesCwd = '/'+parts.join('/');
+  if(filesCwd==='') filesCwd='/';
+  refreshFiles();
+}
+function filesRefresh(){ refreshFiles(); toast('Refreshed','🔄'); }
+function refreshFiles(){
+  const grid = document.getElementById('filesGrid');
+  const bc = document.getElementById('filesBreadcrumb');
+  if(!grid) return;
+  const parts = splitPath(filesCwd);
+  bc.innerHTML = `<span onclick="filesNav('/')">🏠</span>` + parts.map((p,i)=>{
+    const path = '/'+parts.slice(0,i+1).join('/');
+    return ' / <span onclick="filesNav(\''+path+'\')">'+p+'</span>';
+  }).join('');
+  const node = getNode(filesCwd);
+  grid.innerHTML = '';
+  if(!node || node.type!=='folder'){ grid.innerHTML = '<div class="files-empty">Not a folder</div>'; return; }
+  const entries = Object.keys(node.children).sort((a,b)=>{
+    const A=node.children[a], B=node.children[b];
+    if(A.type!==B.type) return A.type==='folder' ? -1 : 1;
+    return a.localeCompare(b);
+  });
+  if(entries.length===0){ grid.innerHTML = '<div class="files-empty">This folder is empty</div>'; return; }
+  entries.forEach(name=>{
+    const item = node.children[name];
+    const path = filesCwd.replace(/\/$/,'') + '/' + name;
+    const el = document.createElement('div');
+    el.className = 'file-item';
+    const icon = item.type==='folder' ? '📁' : fileIconFor(name);
+    el.innerHTML = `<div class="fi-icon">${icon}</div><span>${name}</span>`;
+    el.ondblclick = ()=> item.type==='folder' ? filesNav(path) : openFileFromVFS(path);
+    el.onclick = (e)=>{ document.querySelectorAll('.file-item').forEach(f=>f.classList.remove('selected')); el.classList.add('selected'); e.stopPropagation(); };
+    el.oncontextmenu = (e)=>{
+      e.preventDefault(); e.stopPropagation();
+      showCtxMenu(e.clientX, e.clientY, [
+        {label:'Open', fn:()=> item.type==='folder' ? filesNav(path) : openFileFromVFS(path)},
+        {label:'Rename', fn:()=>{ const nn = prompt('Rename to:', name); if(nn){ vfsRename(path, nn); refreshFiles(); } }},
+        {label:'Copy', fn:()=>{ filesClipboard = {path, name}; toast('Copied '+name,'📋'); }},
+        {label:'Delete', fn:()=>{ if(confirm('Delete "'+name+'"?')){ vfsDelete(path); refreshFiles(); toast('Deleted '+name,'🗑️'); } }},
+      ]);
+    };
+    grid.appendChild(el);
+  });
+}
+document.addEventListener('DOMContentLoaded', ()=>{
+  const grid = document.getElementById('filesGrid');
+});
+function fileIconFor(name){
+  const ext = name.split('.').pop().toLowerCase();
+  if(['txt','md'].includes(ext)) return '📄';
+  if(['js','py','html','css','json'].includes(ext)) return '📜';
+  if(['png','jpg','jpeg','gif','webp'].includes(ext)) return '🖼️';
+  if(['mp3','wav','ogg'].includes(ext)) return '🎵';
+  return '📄';
+}
+function filesNewFolder(){
+  const name = prompt('New folder name:', 'New Folder');
+  if(!name) return;
+  const uname = uniqueName(filesCwd, name);
+  vfsCreate(filesCwd+'/'+uname, 'folder');
+  refreshFiles();
+  toast('Folder created','📁');
+}
+function filesNewFile(){
+  const name = prompt('New file name:', 'note.txt');
+  if(!name) return;
+  const uname = uniqueName(filesCwd, name);
+  vfsCreate(filesCwd+'/'+uname, 'file', '');
+  refreshFiles();
+  toast('File created','📄');
+}
+function openFileFromVFS(path){
+  const node = getNode(path);
+  if(!node) return;
+  const ext = path.split('.').pop().toLowerCase();
+  if(['png','jpg','jpeg','gif','webp'].includes(ext) && node.content && node.content.startsWith('data:')){
+    openWin('photos');
+    setTimeout(()=>viewPhotoData(node.content, path.split('/').pop()), 50);
+    return;
+  }
+  openWin('notes');
+  notesOpenPath(path);
+}
+
+/* =========================================================================
+   NOTES / TEXT EDITOR
+   ========================================================================= */
+let notesCurrentPath = null;
+function buildNotesApp(root){
+  root.innerHTML = `
+    <div style="display:flex;flex-direction:column;height:100%;">
+      <div style="display:flex;gap:6px;margin-bottom:6px;align-items:center;font-size:12px;">
+        <span id="notesFileLabel" style="flex:1;opacity:.7;">Untitled</span>
+        <button onclick="notesSave()" style="border:none;background:var(--accent);color:#fff;border-radius:6px;padding:4px 10px;cursor:pointer;">💾 Save</button>
+      </div>
+      <textarea class="editor-area" id="notesArea" placeholder="write stuff..."></textarea>
+    </div>
+  `;
+}
+function notesOpenPath(path){
+  notesCurrentPath = path;
+  const node = getNode(path);
+  document.getElementById('notesFileLabel').textContent = path;
+  document.getElementById('notesArea').value = node && node.type==='file' ? node.content : '';
+}
+function notesSave(){
+  const text = document.getElementById('notesArea').value;
+  if(!notesCurrentPath){
+    const name = prompt('Save as (filename):', 'note.txt');
+    if(!name) return;
+    notesCurrentPath = filesCwd + '/' + name;
+    if(!pathExists(notesCurrentPath)) vfsCreate(notesCurrentPath, 'file', text);
+  }
+  const node = getNode(notesCurrentPath);
+  if(node) node.content = text;
+  document.getElementById('notesFileLabel').textContent = notesCurrentPath;
+  refreshFiles();
+  toast('Saved '+notesCurrentPath,'💾');
+}
+
+/* =========================================================================
+   BROWSER  (real iframe navigation, with graceful fallback)
+   ========================================================================= */
+let browserTabs = [];
+let activeTab = null;
+function buildBrowserApp(root){
+  root.innerHTML = `
+    <div class="browser">
+      <div class="browser-tabs" id="browserTabs"></div>
+      <div class="browser-bar">
+        <button onclick="browserBack()">◀</button>
+        <button onclick="browserForward()">▶</button>
+        <button onclick="browserReload()">⟳</button>
+        <button onclick="browserHome()">🏠</button>
+        <input id="browserURL" placeholder="Search the web or type a URL…">
+        <button onclick="goURL()">Go</button>
+      </div>
+      <div class="browser-body" id="browserBody"></div>
+    </div>
+  `;
+  document.getElementById('browserURL').addEventListener('keydown', e=>{ if(e.key==='Enter') goURL(); });
+  newBrowserTab('https://www.wikipedia.org');
+}
+function newBrowserTab(url){
+  const id = 'tab'+Date.now()+Math.random().toString(16).slice(2);
+  browserTabs.push({id, url: url||'', history:[], hIndex:-1, title:'New Tab'});
+  activeTab = id;
+  renderBrowserTabs();
+  if(url) browserGo(url);
+  else renderBrowserBody();
+}
+function closeBrowserTab(id, e){
+  if(e) e.stopPropagation();
+  browserTabs = browserTabs.filter(t=>t.id!==id);
+  if(activeTab===id) activeTab = browserTabs.length ? browserTabs[browserTabs.length-1].id : null;
+  if(!browserTabs.length) newBrowserTab('');
+  renderBrowserTabs(); renderBrowserBody();
+}
+function switchTab(id){ activeTab=id; renderBrowserTabs(); renderBrowserBody(); }
+function renderBrowserTabs(){
+  const wrap = document.getElementById('browserTabs');
+  if(!wrap) return;
+  wrap.innerHTML = browserTabs.map(t=>`
+    <div class="browser-tab ${t.id===activeTab?'active':''}" onclick="switchTab('${t.id}')">
+      <span>${t.title||'New Tab'}</span><span class="x" onclick="closeBrowserTab('${t.id}', event)">✖</span>
+    </div>
+  `).join('') + `<div class="browser-newtab" onclick="newBrowserTab('')">➕</div>`;
+}
+function currentTab(){ return browserTabs.find(t=>t.id===activeTab); }
+function renderBrowserBody(){
+  const body = document.getElementById('browserBody');
+  const t = currentTab();
+  if(!t){ body.innerHTML=''; return; }
+  document.getElementById('browserURL').value = t.url;
+  if(!t.url){
+    body.innerHTML = `
+      <div class="browser-fallback">
+        <div style="font-size:34px;">🌐</div>
+        <div><b>New Tab</b> — type a URL or search above</div>
+        <div class="browser-links">
+          ${['https://www.wikipedia.org','https://www.bing.com','https://duckduckgo.com','https://example.com','https://www.nasa.gov'].map(u=>`<div class="quick-link" onclick="browserGo('${u}')">${u.replace('https://www.','').replace('https://','')}</div>`).join('')}
+        </div>
+      </div>`;
+    return;
+  }
+  body.innerHTML = `<iframe id="frame-${t.id}" src="${t.url}" referrerpolicy="no-referrer"></iframe>
+    <div class="browser-fallback" id="fallback-${t.id}" style="display:none;">
+      <div style="font-size:34px;">🔒</div>
+      <div>This site refused to load inside TetOS (it blocks embedding).</div>
+      <button onclick="window.open('${t.url}','_blank')">Open in a new browser tab ↗</button>
+    </div>`;
+  const frame = document.getElementById('frame-'+t.id);
+  const timeout = setTimeout(()=>{
+    // heuristic: if iframe still has no accessible content and about:blank-ish, show fallback
+    try{ if(!frame.contentWindow) throw 0; }catch(err){}
+  }, 3500);
+  frame.onerror = ()=>{ document.getElementById('fallback-'+t.id).style.display='flex'; frame.style.display='none'; };
+  t.title = (new URL(t.url)).hostname.replace('www.','');
+  renderBrowserTabs();
+}
+function goURL(){
+  let val = document.getElementById('browserURL').value.trim();
+  if(!val) return;
+  if(!/^https?:\/\//i.test(val)){
+    if(val.includes('.') && !val.includes(' ')) val = 'https://' + val;
+    else val = 'https://duckduckgo.com/?q=' + encodeURIComponent(val);
+  }
+  browserGo(val);
+}
+function browserGo(url){
+  const t = currentTab();
+  if(!t) return;
+  t.history = t.history.slice(0, t.hIndex+1);
+  t.history.push(url);
+  t.hIndex = t.history.length-1;
+  t.url = url;
+  renderBrowserBody();
+}
+function browserBack(){
+  const t = currentTab(); if(!t || t.hIndex<=0) return;
+  t.hIndex--; t.url = t.history[t.hIndex]; renderBrowserBody();
+}
+function browserForward(){
+  const t = currentTab(); if(!t || t.hIndex>=t.history.length-1) return;
+  t.hIndex++; t.url = t.history[t.hIndex]; renderBrowserBody();
+}
+function browserReload(){ renderBrowserBody(); }
+function browserHome(){ browserGo('https://www.wikipedia.org'); }
+// legacy alias
+function openWinLegacyBrowserURL(){}
+
+/* =========================================================================
+   TERMINAL — expanded shell over the VFS
+   ========================================================================= */
+let termCwd = '/home/teto';
+let termHistory = [];
+let termHistIdx = -1;
+let termStart = Date.now();
+function buildTerminalApp(root){
+  root.innerHTML = `
+    <div class="content terminal" style="padding:8px;height:100%;">
+      <div id="termOut"></div>
+      <div class="term-inputrow"><span class="prompt" id="termPrompt">teto@tetos:~$</span><input id="termIn" autocomplete="off"></div>
+    </div>
+  `;
+  const out = document.getElementById('termOut');
+  termPrint(`TetOS Shell v2.0 — type <span class="ok">sudo help</span> for commands.`);
+  const input = document.getElementById('termIn');
+  input.addEventListener('keydown', e=>{
+    if(e.key==='Enter'){ runTermCmd(input.value); input.value=''; termHistIdx=-1; }
+    else if(e.key==='ArrowUp'){ e.preventDefault(); if(termHistIdx<termHistory.length-1) termHistIdx++; input.value = termHistory[termHistory.length-1-termHistIdx]||''; }
+    else if(e.key==='ArrowDown'){ e.preventDefault(); if(termHistIdx>0){ termHistIdx--; input.value = termHistory[termHistory.length-1-termHistIdx]||''; } else { termHistIdx=-1; input.value=''; } }
+    else if(e.key==='Tab'){ e.preventDefault(); termTabComplete(input); }
+  });
+  document.getElementById('win-terminal').addEventListener('mousedown', ()=>setTimeout(()=>input.focus(),0));
+}
+function termPrint(html){
+  const out = document.getElementById('termOut');
+  const div = document.createElement('div');
+  div.innerHTML = html;
+  out.appendChild(div);
+  out.scrollTop = out.scrollHeight;
+}
+function termTabComplete(input){
+  const val = input.value;
+  const parts = val.split(' ');
+  const last = parts[parts.length-1];
+  const dir = getNode(normalizePath(termCwd, last.includes('/') ? last.split('/').slice(0,-1).join('/')||'/' : '.'));
+  if(!dir || dir.type!=='folder') return;
+  const frag = last.includes('/') ? last.split('/').pop() : last;
+  const match = Object.keys(dir.children).find(n=>n.startsWith(frag));
+  if(match){
+    parts[parts.length-1] = (last.includes('/') ? last.slice(0,last.lastIndexOf('/')+1) : '') + match;
+    input.value = parts.join(' ');
+  }
+}
+function updatePrompt(){ document.getElementById('termPrompt').textContent = `teto@tetos:${termCwd.replace('/home/teto','~')}$`; }
+
+function runTermCmd(raw){
+  const input = raw.trim();
+  termPrint(`<span class="cmdline">${document.getElementById('termPrompt').textContent} ${escapeHtml(input)}</span>`);
+  if(!input) return;
+  termHistory.push(input);
+  const [cmd, ...args] = input.split(' ');
+  const arg = args.join(' ');
+  try{ TERM_COMMANDS(cmd, arg, args); }catch(err){ termPrint('<span class="err">error: '+err.message+'</span>'); }
+  updatePrompt();
+}
+function escapeHtml(s){ return s.replace(/[&<>]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+
+function TERM_COMMANDS(cmd, arg, args){
+  switch(cmd){
+    case 'help': termPrint('try <span class="ok">sudo help</span>'); break;
+
+    case 'sudo':
+      if(arg==='help'){
+        termPrint(`<pre style="margin:0;">COMMANDS
+  help, sudo help, clear, date, time, whoami, hostname, uptime, history
+  ls [-l], cd &lt;dir&gt;, pwd, cat &lt;file&gt;, mkdir &lt;dir&gt;, touch &lt;file&gt;,
+  rm &lt;path&gt;, rmdir &lt;dir&gt;, mv &lt;a&gt; &lt;b&gt;, cp &lt;a&gt; &lt;b&gt;, tree, find &lt;name&gt;
+  echo &lt;text&gt;, calc &lt;expr&gt;, edit &lt;file&gt;, write &lt;file&gt; &lt;text&gt;
+  neofetch, teto, fortune, cowsay &lt;text&gt;, matrix, banner &lt;text&gt;
+  ps, kill &lt;app&gt;, apps
+  open &lt;app&gt;, openurl &lt;url&gt;
+  theme &lt;name&gt;, wallpaper reset, accent &lt;color&gt;
+  panic, crash, reboot, shutdown, lock
+</pre>`); }
+      else termPrint('<span class="err">sudo: permission denied (jk)</span>');
+      break;
+
+    case 'clear': document.getElementById('termOut').innerHTML=''; break;
+    case 'date': termPrint(new Date().toDateString()); break;
+    case 'time': termPrint(new Date().toLocaleTimeString()); break;
+    case 'uptime': termPrint(Math.floor((Date.now()-termStart)/1000)+'s'); break;
+    case 'whoami': termPrint('teto'); break;
+    case 'hostname': termPrint('tetos.local'); break;
+    case 'history': termPrint(termHistory.map((h,i)=>i+'  '+h).join('\n')); break;
+
+    case 'pwd': termPrint(termCwd); break;
+
+    case 'ls': {
+      const target = normalizePath(termCwd, args.find(a=>!a.startsWith('-')) || '.');
+      const node = getNode(target);
+      if(!node || node.type!=='folder'){ termPrint('<span class="err">ls: no such directory</span>'); break; }
+      const names = Object.keys(node.children);
+      if(!names.length){ termPrint('(empty)'); break; }
+      if(args.includes('-l')){
+        termPrint(names.map(n=>`${node.children[n].type==='folder'?'d':'-'}  ${n}`).join('\n'));
+      } else {
+        termPrint(names.map(n=> node.children[n].type==='folder' ? n+'/' : n).join('  '));
+      }
+      break;
+    }
+
+    case 'cd': {
+      if(!arg){ termCwd='/home/teto'; break; }
+      const p = normalizePath(termCwd, arg);
+      if(isFolder(p)) termCwd = p;
+      else termPrint('<span class="err">cd: no such directory</span>');
+      break;
+    }
+
+    case 'cat': {
+      if(!arg){ termPrint('<span class="err">cat: missing filename</span>'); break; }
+      const p = normalizePath(termCwd, arg);
+      const node = getNode(p);
+      if(!node){ termPrint('<span class="err">cat: no such file</span>'); }
+      else if(node.type==='folder'){ termPrint('<span class="err">cat: is a directory</span>'); }
+      else termPrint(escapeHtml(node.content || '(empty file)'));
+      break;
+    }
+
+    case 'touch': {
+      if(!arg){ termPrint('<span class="err">touch: missing filename</span>'); break; }
+      const p = normalizePath(termCwd, arg);
+      if(!pathExists(p)) vfsCreate(p, 'file', '');
+      termPrint('created '+arg); refreshFiles();
+      break;
+    }
+
+    case 'mkdir': {
+      if(!arg){ termPrint('<span class="err">mkdir: missing name</span>'); break; }
+      const p = normalizePath(termCwd, arg);
+      if(vfsCreate(p, 'folder')) termPrint('directory created: '+arg);
+      else termPrint('<span class="err">mkdir: already exists</span>');
+      refreshFiles();
+      break;
+    }
+
+    case 'rm': {
+      if(!arg){ termPrint('<span class="err">rm: missing path</span>'); break; }
+      const p = normalizePath(termCwd, arg);
+      if(vfsDelete(p)) termPrint(arg+' deleted');
+      else termPrint('<span class="err">rm: not found</span>');
+      refreshFiles();
+      break;
+    }
+    case 'rmdir': TERM_COMMANDS('rm', arg, args); break;
+
+    case 'mv': {
+      const [a,b] = args;
+      if(!a||!b){ termPrint('<span class="err">mv: usage mv &lt;src&gt; &lt;destFolder&gt;</span>'); break; }
+      const srcP = normalizePath(termCwd, a), destP = normalizePath(termCwd, b);
+      if(vfsMove(srcP, destP)) termPrint('moved.'); else termPrint('<span class="err">mv: failed</span>');
+      refreshFiles();
+      break;
+    }
+
+    case 'cp': {
+      const [a,b] = args;
+      if(!a||!b){ termPrint('<span class="err">cp: usage cp &lt;src&gt; &lt;newName&gt;</span>'); break; }
+      const srcP = normalizePath(termCwd, a);
+      const node = getNode(srcP);
+      if(!node){ termPrint('<span class="err">cp: not found</span>'); break; }
+      const destP = normalizePath(termCwd, b);
+      const copy = JSON.parse(JSON.stringify(node));
+      const {parent, name} = getParent(destP);
+      if(parent && parent.type==='folder'){ parent.children[name]=copy; termPrint('copied.'); }
+      refreshFiles();
+      break;
+    }
+
+    case 'tree': {
+      function walk(node, prefix){
+        let s='';
+        const keys = Object.keys(node.children||{});
+        keys.forEach((k,i)=>{
+          const last = i===keys.length-1;
+          s += prefix + (last?'└── ':'├── ') + k + (node.children[k].type==='folder'?'/':'') + '\n';
+          if(node.children[k].type==='folder') s += walk(node.children[k], prefix+(last?'    ':'│   '));
+        });
+        return s;
+      }
+      const start = getNode(termCwd);
+      termPrint('<pre style="margin:0;">'+escapeHtml(termCwd+'\n'+walk(start,''))+'</pre>');
+      break;
+    }
+
+    case 'find': {
+      if(!arg){ termPrint('<span class="err">find: missing search term</span>'); break; }
+      const results=[];
+      (function walk(node, path){
+        Object.keys(node.children||{}).forEach(k=>{
+          const p = path+'/'+k;
+          if(k.includes(arg)) results.push(p);
+          if(node.children[k].type==='folder') walk(node.children[k], p);
+        });
+      })(VFS.root, '');
+      termPrint(results.length ? results.join('\n') : 'no matches');
+      break;
+    }
+
+    case 'echo': termPrint(escapeHtml(arg)); break;
+
+    case 'write': {
+      const fname = args[0];
+      const text = args.slice(1).join(' ');
+      if(!fname){ termPrint('<span class="err">write: usage write &lt;file&gt; &lt;text&gt;</span>'); break; }
+      const p = normalizePath(termCwd, fname);
+      if(!pathExists(p)) vfsCreate(p,'file','');
+      const node = getNode(p);
+      node.content = (node.content? node.content+'\n':'') + text;
+      termPrint('written to '+fname); refreshFiles();
+      break;
+    }
+
+    case 'edit': {
+      if(!arg){ termPrint('<span class="err">edit: missing filename</span>'); break; }
+      const p = normalizePath(termCwd, arg);
+      if(!pathExists(p)) vfsCreate(p,'file','');
+      openWin('notes'); notesOpenPath(p);
+      termPrint('opened '+arg+' in Notes');
+      break;
+    }
+
+    case 'calc':
+      try{ termPrint(String(Function('"use strict";return ('+arg+')')())); }
+      catch{ termPrint('<span class="err">math skill issue</span>'); }
+      break;
+
+    case 'neofetch':
+      termPrint(`<pre style="margin:0;">
+  /\\_/\\   TetOS
+ ( o.o )  ------------------------
+  > ^ <   OS: TetOS 2.0
+          Host: your browser
+          Kernel: fake.js 6.9
+          Shell: teto-sh
+          Uptime: ${Math.floor((Date.now()-termStart)/1000)}s
+          Mascot: Kasane Teto
+</pre>`); break;
+
+    case 'teto': termPrint('Kasane Teto is running this OS fr'); break;
+
+    case 'fortune': termPrint(['you will break prod today','it works on my machine','trust the process','undefined is not a function','099 forever','commit before you leave the house'][Math.floor(Math.random()*6)]); break;
+
+    case 'cowsay': {
+      const msg = arg || 'moo';
+      termPrint(`<pre style="margin:0;"> ${'_'.repeat(msg.length+2)}
+&lt; ${escapeHtml(msg)} &gt;
+ ${'-'.repeat(msg.length+2)}
+        \\   ^__^
+         \\  (oo)\\_______
+            (__)\\       )\\/\\
+                ||----w |
+                ||     ||</pre>`);
+      break;
+    }
+
+    case 'banner': termPrint(`<pre style="margin:0;font-weight:bold;letter-spacing:2px;">${escapeHtml((arg||'TETOS').toUpperCase())}</pre>`); break;
+
+    case 'matrix': runMatrixEffect(); break;
+
+    case 'ps': {
+      const open = Object.keys(winStates).filter(id=>winStates[id].open);
+      termPrint(open.length ? open.map(id=>'PID '+(1000+id.length*7)+'  '+id).join('\n') : 'no apps running'); break;
+    }
+    case 'kill': {
+      if(!arg){ termPrint('<span class="err">kill: usage kill &lt;app&gt;</span>'); break; }
+      if(winStates[arg] && winStates[arg].open){ closeWin(arg); termPrint('killed '+arg); }
+      else termPrint('<span class="err">kill: no such process</span>');
+      break;
+    }
+    case 'apps': termPrint(APPS.map(a=>a.id).join('  ')); break;
+
+    case 'open': if(APPS.find(a=>a.id===arg)){ openWin(arg); termPrint('opening '+arg+'…'); } else termPrint('<span class="err">open: unknown app. try `apps`</span>'); break;
+
+    case 'openurl':
+      openWin('browser');
+      newBrowserTab(/^https?:\/\//.test(arg) ? arg : 'https://'+arg);
+      break;
+
+    case 'theme': if(arg){ setTheme(arg); termPrint('theme set to '+arg); } else termPrint('<span class="err">theme: specify a theme name</span>'); break;
+    case 'accent': if(arg){ setAccent(arg); termPrint('accent set'); } else termPrint('<span class="err">accent: specify a css color</span>'); break;
+    case 'wallpaper': if(arg==='reset'){ document.body.style.background=''; termPrint('wallpaper reset'); } break;
+
+    case 'panic': termPrint('<span class="err">KERNEL PANIC!!!</span>'); document.body.style.filter='invert(1)'; setTimeout(()=>document.body.style.filter='',2000); break;
+    case 'crash': document.body.innerHTML = '<h1 style="color:#fff;text-align:center;margin-top:20vh;font-family:monospace;">💀 TetOS crashed<br><small style="font-size:14px;">refresh to reboot</small></h1>'; break;
+    case 'reboot': location.reload(); break;
+    case 'shutdown': shutdownOS(); break;
+    case 'lock': lockScreen(); break;
+
+    default: termPrint('<span class="err">command not found: '+escapeHtml(cmd)+'</span> (try `sudo help`)');
+  }
+}
+
+function runMatrixEffect(){
+  const overlay = document.createElement('canvas');
+  overlay.style.cssText='position:fixed;inset:0;z-index:99999;background:#000;';
+  document.body.appendChild(overlay);
+  const ctx = overlay.getContext('2d');
+  function size(){ overlay.width=innerWidth; overlay.height=innerHeight; }
+  size();
+  const cols = Math.floor(overlay.width/14);
+  const drops = Array(cols).fill(0);
+  const chars = 'テトタチツテト0123456789';
+  let frames=0;
+  const iv = setInterval(()=>{
+    ctx.fillStyle='rgba(0,0,0,.08)'; ctx.fillRect(0,0,overlay.width,overlay.height);
+    ctx.fillStyle='#ff5fa2'; ctx.font='14px monospace';
+    drops.forEach((y,i)=>{
+      const ch = chars[Math.floor(Math.random()*chars.length)];
+      ctx.fillText(ch, i*14, y*14);
+      drops[i] = y*14>overlay.height && Math.random()>.975 ? 0 : y+1;
+    });
+    frames++;
+    if(frames>220){ clearInterval(iv); overlay.remove(); }
+  }, 40);
+  overlay.onclick = ()=>{ clearInterval(iv); overlay.remove(); };
+}
+
+/* =========================================================================
+   VM SANDBOX — write HTML/CSS/JS and run in a sandboxed iframe
+   ========================================================================= */
+let vmFiles = {
+  html: '<h1>Hello from the TetOS VM!</h1>\n<p>Edit the HTML / CSS / JS tabs and hit Run.</p>\n<button onclick="greet()">Click me</button>',
+  css: 'body{font-family:sans-serif;color:#a5306b;text-align:center;padding-top:40px;}\nbutton{background:#ff5fa2;color:#fff;border:none;padding:8px 16px;border-radius:8px;cursor:pointer;}',
+  js: 'function greet(){\n  console.log("booping the VM...");\n  document.querySelector("h1").textContent = "Booped!";\n}'
+};
+let vmActiveTab = 'html';
+function buildVmApp(root){
+  root.innerHTML = `
+    <div class="vm-wrap">
+      <div class="vm-tabs">
+        <button class="active" data-t="html" onclick="vmSwitchTab('html')">HTML</button>
+        <button data-t="css" onclick="vmSwitchTab('css')">CSS</button>
+        <button data-t="js" onclick="vmSwitchTab('js')">JS</button>
+      </div>
+      <div class="vm-panes">
+        <textarea class="active" id="vm-html" spellcheck="false"></textarea>
+        <textarea id="vm-css" spellcheck="false"></textarea>
+        <textarea id="vm-js" spellcheck="false"></textarea>
+      </div>
+      <div class="vm-controls">
+        <button onclick="vmRun()">▶ Run</button>
+        <button onclick="vmReset()">↺ Reset</button>
+        <button onclick="vmSaveToFiles()">💾 Save to Files</button>
+      </div>
+      <div class="vm-out">
+        <iframe id="vmFrame" sandbox="allow-scripts allow-modals"></iframe>
+        <div class="vm-console" id="vmConsole"></div>
+      </div>
+    </div>
+  `;
+  document.getElementById('vm-html').value = vmFiles.html;
+  document.getElementById('vm-css').value = vmFiles.css;
+  document.getElementById('vm-js').value = vmFiles.js;
+  ['html','css','js'].forEach(k=>{
+    document.getElementById('vm-'+k).addEventListener('input', e=>vmFiles[k]=e.target.value);
+  });
+  window.addEventListener('message', vmConsoleListener);
+  vmRun();
+}
+function vmSwitchTab(t){
+  vmActiveTab = t;
+  document.querySelectorAll('.vm-tabs button').forEach(b=>b.classList.toggle('active', b.dataset.t===t));
+  document.querySelectorAll('.vm-panes textarea').forEach(ta=>ta.classList.toggle('active', ta.id==='vm-'+t));
+}
+function vmConsoleListener(e){
+  if(e.data && e.data.__tetvm){
+    const c = document.getElementById('vmConsole');
+    if(c){ const d=document.createElement('div'); d.textContent = e.data.msg; c.appendChild(d); c.scrollTop=c.scrollHeight; }
+  }
+}
+function vmRun(){
+  const frame = document.getElementById('vmFrame');
+  const consoleEl = document.getElementById('vmConsole');
+  if(consoleEl) consoleEl.innerHTML='';
+  const doc = `<!DOCTYPE html><html><head><style>${vmFiles.css}</style></head><body>${vmFiles.html}
+  <script>
+    ['log','warn','error'].forEach(fn=>{
+      const orig = console[fn];
+      console[fn] = function(...args){ parent.postMessage({__tetvm:true, msg: args.map(a=>{try{return typeof a==='object'?JSON.stringify(a):String(a)}catch(e){return String(a)}}).join(' ')}, '*'); orig.apply(console,args); };
+    });
+    window.onerror = function(msg){ parent.postMessage({__tetvm:true, msg:'⚠ '+msg}, '*'); };
+    try{ ${vmFiles.js} }catch(e){ parent.postMessage({__tetvm:true, msg:'⚠ '+e.message}, '*'); }
+  <\/script>
+  </body></html>`;
+  frame.srcdoc = doc;
+}
+function vmReset(){
+  vmFiles = {html:'<h1>Fresh VM</h1>', css:'body{font-family:sans-serif;text-align:center;padding-top:60px;}', js:''};
+  document.getElementById('vm-html').value = vmFiles.html;
+  document.getElementById('vm-css').value = vmFiles.css;
+  document.getElementById('vm-js').value = vmFiles.js;
+  vmRun();
+}
+function vmSaveToFiles(){
+  const base = 'vm-project-'+Date.now();
+  vfsCreate('/home/teto/Projects/'+base, 'folder');
+  vfsCreate('/home/teto/Projects/'+base+'/index.html', 'file', vmFiles.html);
+  vfsCreate('/home/teto/Projects/'+base+'/style.css', 'file', vmFiles.css);
+  vfsCreate('/home/teto/Projects/'+base+'/script.js', 'file', vmFiles.js);
+  refreshFiles();
+  toast('Saved to Projects/'+base,'💾');
+}
+
+/* =========================================================================
+   PAINT
+   ========================================================================= */
+function buildPaintApp(root){
+  root.innerHTML = `
+    <div class="paint-wrap">
+      <div class="paint-toolbar">
+        <input type="color" id="paintColor" value="#ff5fa2">
+        <label style="font-size:12px;">size <input type="range" id="paintSize" min="1" max="40" value="4"></label>
+        <button onclick="paintClear()">🗑 Clear</button>
+        <button onclick="paintSave()">💾 Save PNG to Files</button>
+        <button onclick="paintTool('brush')">🖌 Brush</button>
+        <button onclick="paintTool('eraser')">🧽 Eraser</button>
+      </div>
+      <div class="paint-canvas-wrap"><canvas id="paintCanvas" width="900" height="600"></canvas></div>
+    </div>
+  `;
+  const canvas = document.getElementById('paintCanvas');
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle='#fff'; ctx.fillRect(0,0,canvas.width,canvas.height);
+  let drawing=false, tool='brush';
+  window.paintTool = t=>tool=t;
+  canvas.addEventListener('mousedown', e=>{ drawing=true; ctx.beginPath(); ctx.moveTo(...canvasPos(canvas,e)); });
+  canvas.addEventListener('mousemove', e=>{
+    if(!drawing) return;
+    const [x,y] = canvasPos(canvas,e);
+    ctx.lineCap='round';
+    ctx.lineWidth = document.getElementById('paintSize').value;
+    ctx.strokeStyle = tool==='eraser' ? '#fff' : document.getElementById('paintColor').value;
+    ctx.lineTo(x,y); ctx.stroke();
+  });
+  window.addEventListener('mouseup', ()=>drawing=false);
+  window.paintClear = ()=>{ ctx.fillStyle='#fff'; ctx.fillRect(0,0,canvas.width,canvas.height); };
+  window.paintSave = ()=>{
+    const data = canvas.toDataURL('image/png');
+    const name = uniqueName('/home/teto/Pictures','painting.png');
+    vfsCreate('/home/teto/Pictures/'+name, 'file', data);
+    refreshFiles();
+    toast('Saved to Pictures/'+name,'🎨');
+  };
+}
+function canvasPos(canvas, e){
+  const r = canvas.getBoundingClientRect();
+  return [e.clientX-r.left, e.clientY-r.top];
+}
+
+/* =========================================================================
+   CALCULATOR
+   ========================================================================= */
+function buildCalcApp(root){
+  root.innerHTML = `
+    <div class="calc-wrap">
+      <div class="calc-screen" id="calcScreen">0</div>
+      <div class="calc-grid">
+        <button onclick="calcPress('C')">C</button><button onclick="calcPress('back')">⌫</button><button onclick="calcPress('%')" class="op">%</button><button onclick="calcPress('/')" class="op">÷</button>
+        <button onclick="calcPress('7')">7</button><button onclick="calcPress('8')">8</button><button onclick="calcPress('9')">9</button><button onclick="calcPress('*')" class="op">×</button>
+        <button onclick="calcPress('4')">4</button><button onclick="calcPress('5')">5</button><button onclick="calcPress('6')">6</button><button onclick="calcPress('-')" class="op">−</button>
+        <button onclick="calcPress('1')">1</button><button onclick="calcPress('2')">2</button><button onclick="calcPress('3')">3</button><button onclick="calcPress('+')" class="op">+</button>
+        <button onclick="calcPress('0')" style="grid-column:span 2;">0</button><button onclick="calcPress('.')">.</button><button onclick="calcPress('=')" class="eq">=</button>
+      </div>
+    </div>
+  `;
+  window.calcExpr = '';
+}
+function calcPress(k){
+  const screen = document.getElementById('calcScreen');
+  if(k==='C'){ calcExpr=''; }
+  else if(k==='back'){ calcExpr = calcExpr.slice(0,-1); }
+  else if(k==='='){
+    try{ calcExpr = String(Function('"use strict";return ('+calcExpr.replace(/%/g,'/100')+')')()); }
+    catch{ calcExpr='Error'; }
+  } else calcExpr += k;
+  screen.textContent = calcExpr || '0';
+}
+
+/* =========================================================================
+   MUSIC PLAYER
+   ========================================================================= */
+let musicTracks = [];
+let musicIndex = -1;
+let audioEl = null;
+function buildMusicApp(root){
+  root.innerHTML = `
+    <div class="music-wrap">
+      <div class="music-art" id="musicArt">🎵</div>
+      <div class="music-track" id="musicTrackName">No track loaded</div>
+      <div class="music-controls">
+        <button onclick="musicPrev()">⏮</button>
+        <button onclick="musicToggle()" id="musicPlayBtn">▶</button>
+        <button onclick="musicNext()">⏭</button>
+      </div>
+      <input type="file" accept="audio/*" multiple onchange="musicAddFiles(this.files)">
+      <div class="music-list" id="musicList"></div>
+    </div>
+  `;
+  audioEl = new Audio();
+  audioEl.addEventListener('ended', musicNext);
+}
+function musicAddFiles(files){
+  [...files].forEach(f=>{
+    const url = URL.createObjectURL(f);
+    musicTracks.push({name:f.name, url});
+  });
+  renderMusicList();
+  toast(files.length+' track(s) added','🎵');
+}
+function renderMusicList(){
+  const list = document.getElementById('musicList');
+  list.innerHTML = musicTracks.map((t,i)=>`<div class="music-item ${i===musicIndex?'playing':''}" onclick="musicPlayIndex(${i})">🎵 ${t.name}</div>`).join('') || '<div style="opacity:.5;padding:10px;">No tracks yet — add some above.</div>';
+}
+function musicPlayIndex(i){
+  musicIndex = i;
+  const t = musicTracks[i];
+  audioEl.src = t.url; audioEl.play();
+  document.getElementById('musicTrackName').textContent = t.name;
+  document.getElementById('musicPlayBtn').textContent = '⏸';
+  renderMusicList();
+}
+function musicToggle(){
+  if(!musicTracks.length) return;
+  if(musicIndex===-1) return musicPlayIndex(0);
+  if(audioEl.paused){ audioEl.play(); document.getElementById('musicPlayBtn').textContent='⏸'; }
+  else { audioEl.pause(); document.getElementById('musicPlayBtn').textContent='▶'; }
+}
+function musicNext(){ if(musicTracks.length) musicPlayIndex((musicIndex+1)%musicTracks.length); }
+function musicPrev(){ if(musicTracks.length) musicPlayIndex((musicIndex-1+musicTracks.length)%musicTracks.length); }
+
+/* =========================================================================
+   PHOTOS
+   ========================================================================= */
+function buildPhotosApp(root){
+  root.innerHTML = `
+    <div style="height:100%;overflow:auto;position:relative;">
+      <input type="file" accept="image/*" multiple onchange="photosAdd(this.files)">
+      <div class="photo-grid" id="photoGrid" style="margin-top:10px;"></div>
+      <div class="photo-view" id="photoView"><span class="pv-close" onclick="document.getElementById('photoView').classList.remove('open')">✖</span><img id="photoViewImg"></div>
+    </div>
+  `;
+  renderPhotoGrid();
+}
+function photosAdd(files){
+  [...files].forEach(f=>{
+    const reader = new FileReader();
+    reader.onload = ()=>{
+      const name = uniqueName('/home/teto/Pictures', f.name);
+      vfsCreate('/home/teto/Pictures/'+name, 'file', reader.result);
+      renderPhotoGrid();
+      refreshFiles();
+    };
+    reader.readAsDataURL(f);
+  });
+}
+function renderPhotoGrid(){
+  const grid = document.getElementById('photoGrid');
+  if(!grid) return;
+  const dir = getNode('/home/teto/Pictures');
+  const names = Object.keys(dir.children).filter(n=>dir.children[n].content && dir.children[n].content.startsWith('data:'));
+  grid.innerHTML = names.length ? names.map(n=>`<img src="${dir.children[n].content}" onclick="viewPhotoData('${dir.children[n].content}','${n}')">`).join('') : '<div style="opacity:.5;padding:20px;">No photos yet — add some above.</div>';
+}
+function viewPhotoData(data, name){
+  document.getElementById('photoViewImg').src = data;
+  document.getElementById('photoView').classList.add('open');
+}
+
+/* =========================================================================
+   TASK MANAGER
+   ========================================================================= */
+function buildTaskMgrApp(root){
+  root.innerHTML = `
+    <div class="tm-wrap">
+      <div style="font-weight:700;margin-bottom:6px;">CPU <span id="tmCpuNum"></span></div>
+      <div class="tm-bar-bg"><div class="tm-bar-fill" id="tmCpuBar" style="width:30%;"></div></div>
+      <div style="font-weight:700;margin:10px 0 6px;">Memory <span id="tmMemNum"></span></div>
+      <div class="tm-bar-bg"><div class="tm-bar-fill" id="tmMemBar" style="width:45%;"></div></div>
+      <div style="font-weight:700;margin-top:14px;">Running Apps</div>
+      <div id="tmList"></div>
+    </div>
+  `;
+  renderTaskMgr();
+  if(window.__tmInterval) clearInterval(window.__tmInterval);
+  window.__tmInterval = setInterval(()=>{
+    if(!winStates.taskmgr.open) return;
+    const cpu = Math.floor(10+Math.random()*40+Object.values(winStates).filter(s=>s.open).length*5);
+    const mem = Math.floor(20+Math.random()*20+Object.values(winStates).filter(s=>s.open).length*6);
+    const cb=document.getElementById('tmCpuBar'), mb=document.getElementById('tmMemBar');
+    if(cb){ cb.style.width=Math.min(cpu,100)+'%'; document.getElementById('tmCpuNum').textContent=Math.min(cpu,100)+'%'; }
+    if(mb){ mb.style.width=Math.min(mem,100)+'%'; document.getElementById('tmMemNum').textContent=Math.min(mem,100)+'%'; }
+    renderTaskMgr();
+  }, 1500);
+}
+function renderTaskMgr(){
+  const list = document.getElementById('tmList');
+  if(!list) return;
+  const open = Object.keys(winStates).filter(id=>winStates[id].open);
+  list.innerHTML = open.length ? open.map(id=>{
+    const meta = APPS.find(a=>a.id===id);
+    return `<div class="tm-row"><span>${meta.icon} ${meta.name}</span><button onclick="closeWin('${id}');renderTaskMgr();">End task</button></div>`;
+  }).join('') : '<div style="opacity:.5;padding:10px 0;">Nothing running.</div>';
+}
+
+/* =========================================================================
+   SETTINGS
+   ========================================================================= */
+const THEME_LIST = [
+  {id:'teto-classic', label:'Classic', css:'linear-gradient(135deg,#ff5fa2,#40e0d0)'},
+  {id:'teto-dark', label:'Dark', css:'linear-gradient(135deg,#1a1a1a,#5e2350)'},
+  {id:'teto-sky', label:'Sky', css:'linear-gradient(135deg,#87ceeb,#ffb6c1)'},
+  {id:'teto-glitch', label:'Glitch', css:'repeating-linear-gradient(45deg,#ff5fa2,#ff5fa2 10px,#40e0d0 10px,#40e0d0 20px)'},
+  {id:'teto-mint', label:'Mint', css:'linear-gradient(135deg,#8ee6c8,#c6f1e0)'},
+  {id:'teto-sunset', label:'Sunset', css:'linear-gradient(135deg,#ff7e5f,#feb47b,#ff5fa2)'},
+];
+const ACCENTS = ['#ff5fa2','#8a5cff','#40c4e0','#ffb347','#5ce87a','#ff5f5f'];
+function buildSettingsApp(root){
+  root.innerHTML = `
+    <div class="settings-section">
+      <h3>🎀 Themes</h3>
+      <div class="theme-row" id="themeRow"></div>
+    </div>
+    <div class="settings-section">
+      <h3>🎨 Accent Color</h3>
+      <div class="accent-row" id="accentRow"></div>
+    </div>
+    <div class="settings-section">
+      <h3>🖼 Custom Wallpaper</h3>
+      <input type="file" accept="image/*" onchange="setCustomBG(this)">
+      <br><button onclick="document.body.style.background='';toast('Wallpaper reset','🖼')">Reset wallpaper</button>
+    </div>
+    <div class="settings-section">
+      <h3>🗄 System</h3>
+      <button onclick="if(confirm('Reset the entire file system? This cannot be undone.')){resetVFS();}">Reset file system</button>
+      <button onclick="rebootOS()">Restart TetOS</button>
+    </div>
+    <div class="settings-section">
+      <h3>ℹ️ About</h3>
+      <div style="font-size:12px;opacity:.75;">TetOS 2.0 — a fully in-browser desktop, running entirely client-side. No data leaves your machine.</div>
+    </div>
+  `;
+  const tr = document.getElementById('themeRow');
+  THEME_LIST.forEach(t=>{
+    const sw = document.createElement('div');
+    sw.className = 'theme-swatch' + (document.body.classList.contains(t.id)?' active':'');
+    sw.style.background = t.css;
+    sw.title = t.label;
+    sw.onclick = ()=>setTheme(t.id);
+    tr.appendChild(sw);
+  });
+  const ar = document.getElementById('accentRow');
+  ACCENTS.forEach(c=>{
+    const dot = document.createElement('div');
+    dot.className = 'accent-dot';
+    dot.style.background = c;
+    dot.onclick = ()=>setAccent(c);
+    ar.appendChild(dot);
+  });
+}
+function setTheme(theme){
+  document.body.className = '';
+  document.body.style.background = '';
+  document.body.classList.add(theme);
+  toast('Theme set to '+theme.replace('teto-',''),'🎨');
+  if(document.getElementById('themeRow')) buildSettingsApp(document.getElementById('content-settings'));
+}
+function setAccent(color){
+  document.documentElement.style.setProperty('--accent', color);
+  document.documentElement.style.setProperty('--bar-grad', `linear-gradient(90deg, ${color}, ${color})`);
+  toast('Accent updated','🎨');
+}
+function setCustomBG(input){
+  const file = input.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    document.body.className = '';
+    document.body.style.background = `url(${reader.result}) center / cover no-repeat`;
+    toast('Wallpaper updated','🖼');
+  };
+  reader.readAsDataURL(file);
+}
+function resetVFS(){
+  VFS.root.children.home.children.teto.children.Documents.children = {
+    'welcome.txt':{type:'file', content:'Welcome to TetOS!'}
+  };
+  VFS.root.children.home.children.teto.children.Pictures.children = {};
+  VFS.root.children.home.children.teto.children.Music.children = {};
+  refreshFiles();
+  toast('File system reset','🗄');
+}
+
+/* =========================================================================
+   GLOBAL: click empty desktop to deselect + close ctx menu already wired above
+   ========================================================================= */
+</script>
 </body>
 </html>
