@@ -169,7 +169,7 @@ textarea.editor-area{width:100%;height:100%;border:none;resize:none;outline:none
 .files-empty{opacity:.5;padding:30px;text-align:center;width:100%;}
 
 /* ===== BROWSER ===== */
-.browser{padding:0;display:flex;flex-direction:column;}
+.browser{padding:0;display:flex;flex-direction:column;height:100%;}
 .browser-bar{display:flex;gap:4px;padding:6px;background:#eee;align-items:center;flex-shrink:0;}
 .browser-bar input{flex:1;padding:6px 8px;border-radius:14px;border:1px solid #ccc;font-size:12px;}
 .browser-bar button{border:none;background:#fff;border-radius:6px;padding:5px 9px;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.15);}
@@ -180,8 +180,8 @@ textarea.editor-area{width:100%;height:100%;border:none;resize:none;outline:none
 .browser-tab .x{opacity:.5;}
 .browser-tab .x:hover{opacity:1;color:red;}
 .browser-newtab{padding:5px 9px;cursor:pointer;font-size:14px;color:#8a5570;}
-.browser-body{flex:1;position:relative;background:#fff;}
-.browser-body iframe{width:100%;height:100%;border:none;}
+.browser-body{flex:1;position:relative;background:#fff;min-height:0;}
+.browser-body iframe{width:100%;height:100%;border:none;display:block;}
 .browser-fallback{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#fff;color:#555;font-size:13px;text-align:center;padding:20px;}
 .browser-fallback button{background:var(--accent);color:#fff;border:none;padding:8px 16px;border-radius:8px;cursor:pointer;font-size:13px;}
 .browser-links{display:flex;flex-wrap:wrap;gap:8px;padding:10px;justify-content:center;}
@@ -190,7 +190,7 @@ textarea.editor-area{width:100%;height:100%;border:none;resize:none;outline:none
 .browser-info{background:#fff6ea;color:#8a6d1f;font-size:11px;padding:5px 10px;border-bottom:1px solid #f0e0b8;flex-shrink:0;line-height:1.4;}
 .browser-info b{cursor:pointer;text-decoration:underline;}
 .browser-loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#fff;color:#999;font-size:13px;gap:8px;}
-.browser-loading .spin{width:16px;height:16px;border:2px solid #eee;border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;}
+.browser-loading .spin{width:16px;height:16px;border:2px solid #eee;border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0;}
 @keyframes spin{to{transform:rotate(360deg);}}
 
 /* ===== VM ===== */
@@ -201,11 +201,14 @@ textarea.editor-area{width:100%;height:100%;border:none;resize:none;outline:none
 .vm-panes{flex:1;display:flex;flex-direction:column;position:relative;min-height:0;}
 .vm-panes textarea{flex:1;width:100%;border:none;outline:none;resize:none;font-family:monospace;font-size:12px;padding:8px;display:none;}
 .vm-panes textarea.active{display:block;}
-.vm-controls{display:flex;gap:6px;padding:6px;background:#eee;flex-shrink:0;}
+.vm-controls{display:flex;gap:6px;padding:6px;background:#eee;flex-shrink:0;flex-wrap:wrap;}
 .vm-controls button{border:none;background:var(--accent);color:#fff;border-radius:6px;padding:6px 12px;cursor:pointer;font-size:12px;}
-.vm-out{flex:1;display:flex;flex-direction:column;border-top:2px solid var(--accent);}
+.vm-controls button.secondary{background:#fff;color:var(--accent-dark);box-shadow:0 1px 2px rgba(0,0,0,.15);}
+.vm-out{flex:1;display:flex;flex-direction:column;border-top:2px solid var(--accent);min-height:0;}
 .vm-out iframe{flex:1;border:none;background:#fff;}
 .vm-console{height:70px;background:#111;color:#0f0;font-family:monospace;font-size:11px;overflow-y:auto;padding:4px 8px;flex-shrink:0;}
+.vm-wrap.vm-focus .vm-tabs,.vm-wrap.vm-focus .vm-panes{display:none;}
+.vm-wrap.vm-focus .vm-out{border-top:none;}
 
 /* ===== SETTINGS ===== */
 .settings-section{margin-bottom:16px;}
@@ -914,10 +917,32 @@ function buildFilesApp(root){
         <button onclick="filesRefresh()">🔄</button>
         <div class="breadcrumb" id="filesBreadcrumb"></div>
       </div>
-      <div class="files-grid" id="filesGrid"></div>
+      <div class="files-grid" id="filesGrid" oncontextmenu="filesGridContextMenu(event)"></div>
     </div>
   `;
   refreshFiles();
+}
+function filesGridContextMenu(e){
+  e.preventDefault();
+  const items = [
+    {label:'📁+ New Folder', fn:filesNewFolder},
+    {label:'📄+ New File', fn:filesNewFile},
+  ];
+  if(filesClipboard) items.push({label:'📋 Paste', fn:filesPaste});
+  items.push({label:'🔄 Refresh', fn:filesRefresh});
+  showCtxMenu(e.clientX, e.clientY, items);
+}
+function filesPaste(){
+  if(!filesClipboard) return;
+  const node = getNode(filesClipboard.path);
+  if(!node){ toast('Original file no longer exists','⚠️'); filesClipboard=null; return; }
+  const destNode = getNode(filesCwd);
+  if(!destNode || destNode.type!=='folder') return;
+  const destName = uniqueName(filesCwd, filesClipboard.name);
+  destNode.children[destName] = JSON.parse(JSON.stringify(node));
+  persistVFS();
+  refreshFiles();
+  toast('Pasted '+destName,'📋');
 }
 function filesNav(path){ filesCwd = path; refreshFiles(); openWin('files'); }
 function filesUp(){
@@ -967,9 +992,6 @@ function refreshFiles(){
     grid.appendChild(el);
   });
 }
-document.addEventListener('DOMContentLoaded', ()=>{
-  const grid = document.getElementById('filesGrid');
-});
 function fileIconFor(name){
   const ext = name.split('.').pop().toLowerCase();
   if(['txt','md'].includes(ext)) return '📄';
@@ -1722,9 +1744,10 @@ let vmFiles = {
   js: 'function greet(){\n  console.log("booping the VM...");\n  document.querySelector("h1").textContent = "Booped!";\n}'
 };
 let vmActiveTab = 'html';
+let vmFocusMode = false;
 function buildVmApp(root){
   root.innerHTML = `
-    <div class="vm-wrap">
+    <div class="vm-wrap" id="vmWrap">
       <div class="vm-tabs">
         <button class="active" data-t="html" onclick="vmSwitchTab('html')">HTML</button>
         <button data-t="css" onclick="vmSwitchTab('css')">CSS</button>
@@ -1739,6 +1762,7 @@ function buildVmApp(root){
         <button onclick="vmRun()">▶ Run</button>
         <button onclick="vmReset()">↺ Reset</button>
         <button onclick="vmSaveToFiles()">💾 Save to Files</button>
+        <button class="secondary" id="vmFocusBtn" onclick="vmToggleFocus()">⛶ Hide Code</button>
       </div>
       <div class="vm-out">
         <iframe id="vmFrame" sandbox="allow-scripts allow-modals"></iframe>
@@ -1753,12 +1777,25 @@ function buildVmApp(root){
     document.getElementById('vm-'+k).addEventListener('input', e=>vmFiles[k]=e.target.value);
   });
   window.addEventListener('message', vmConsoleListener);
+  vmFocusMode = false;
   vmRun();
 }
 function vmSwitchTab(t){
   vmActiveTab = t;
   document.querySelectorAll('.vm-tabs button').forEach(b=>b.classList.toggle('active', b.dataset.t===t));
   document.querySelectorAll('.vm-panes textarea').forEach(ta=>ta.classList.toggle('active', ta.id==='vm-'+t));
+}
+function vmToggleFocus(){
+  vmFocusMode = !vmFocusMode;
+  const wrap = document.getElementById('vmWrap');
+  const btn = document.getElementById('vmFocusBtn');
+  wrap.classList.toggle('vm-focus', vmFocusMode);
+  btn.textContent = vmFocusMode ? '📝 Show Code' : '⛶ Hide Code';
+  // also maximize the window so the full-screen preview actually fills the screen
+  const win = document.getElementById('win-vm');
+  const isMax = !!win.dataset.max;
+  if(vmFocusMode && !isMax) maximizeWinId('vm');
+  if(!vmFocusMode && isMax) maximizeWinId('vm');
 }
 function vmConsoleListener(e){
   if(e.data && e.data.__tetvm){
