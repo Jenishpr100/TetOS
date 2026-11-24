@@ -38,7 +38,7 @@ body.no-select *{user-select:none;}
 }
 #boot .logo{font-size:52px;font-weight:800;letter-spacing:2px;text-shadow:0 0 20px #ff5fa2;}
 #boot .sub{opacity:.7;margin-top:6px;font-size:13px;}
-#boot .bar{width:280px;height:6px;background:#2a1522;border-radius:4px;margin-top:26px;overflow:hidden;}
+#boot .boot-bar{width:280px;height:6px;background:#2a1522;border-radius:4px;margin-top:26px;overflow:hidden;}
 #boot .fill{height:100%;width:0%;background:linear-gradient(90deg,#ff5fa2,#40e0d0);animation:bootfill 1.8s ease forwards;}
 @keyframes bootfill{to{width:100%;}}
 #boot.hidden{opacity:0;pointer-events:none;}
@@ -356,6 +356,78 @@ body.teto-sunset{background:linear-gradient(135deg,#ff7e5f,#feb47b,#ff5fa2);}
   .icon{width:70px;height:70px;font-size:24px;}
   #startMenu{width:88vw;}
 }
+
+/* ===== TetOS 3.0 additions ===== */
+#taskbar{transition:transform .25s ease}
+body.tb-top #taskbar{top:0;bottom:auto}
+body.tb-top #desktop{top:44px;bottom:0}
+body.tb-top #startMenu{bottom:auto;top:50px}
+body.tb-auto #desktop,body.tb-hidden #desktop{top:0;bottom:0}
+body.tb-auto #taskbar,body.tb-hidden #taskbar{transform:translateY(100%)}
+body.tb-top.tb-auto #taskbar,body.tb-top.tb-hidden #taskbar{transform:translateY(-100%)}
+body.tb-auto #taskbar.reveal{transform:none}
+#tbHot{position:fixed;left:0;right:0;bottom:0;height:5px;z-index:8999;display:none}
+body.tb-top #tbHot{top:0;bottom:auto}
+body.tb-auto #tbHot{display:block}
+#tbPill{position:fixed;left:10px;bottom:10px;z-index:9001;display:none;border:none;border-radius:50%;width:38px;height:38px;font-size:18px;cursor:pointer;background:var(--bar-grad);color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+body.tb-hidden #tbPill{display:block}
+body.tb-hidden.tb-top #tbPill{top:10px;bottom:auto}
+body.tb-hidden #startMenu{bottom:58px}
+body.tb-hidden.tb-top #startMenu{top:58px;bottom:auto}
+body.tb-nosearch #searchBoxTask{display:none}
+#pinned{display:flex;gap:2px;margin-right:2px}
+.pin{background:none;border:none;font-size:17px;cursor:pointer;border-radius:6px;padding:4px 6px}
+.pin:hover{background:rgba(255,255,255,.2)}
+
+/* files */
+.f-side{width:118px;flex-shrink:0;background:#faf3f7;border-right:1px solid #eadbe3;padding:6px;overflow:auto;font-size:12px}
+.f-place{padding:6px 8px;border-radius:6px;cursor:pointer;white-space:nowrap}
+.f-place:hover{background:#fbe8f1}.f-place.on{background:#ffd3e6;font-weight:600}
+.f-search{width:110px;padding:3px 8px;border-radius:12px;border:1px solid #ddd;font-size:11px}
+.drop{outline:2px dashed var(--accent);background:#ffe3f0!important}
+.fi-thumb{width:48px;height:36px;object-fit:cover;border-radius:4px}
+.fi-size{display:none;font-style:normal;opacity:.55;font-size:10px}
+.files-grid:focus{outline:none}
+.files-grid.list{flex-direction:column;flex-wrap:nowrap;gap:0}
+.files-grid.list .file-item{width:100%;display:flex;align-items:center;gap:10px;text-align:left;padding:4px 8px}
+.files-grid.list .fi-icon{font-size:18px;width:28px;text-align:center}
+.files-grid.list .file-item span{margin:0;flex:1}
+.files-grid.list .fi-size{display:block}
+.files-grid.list .fi-thumb{width:24px;height:18px}
+@media(max-width:600px){.f-side{display:none}}
+
+/* math */
+.math-wrap{position:relative;display:flex;flex-direction:column;height:100%}
+.math-tabs{display:flex;gap:4px;padding:6px;background:#f5eef2;border-bottom:1px solid #eadbe3;flex-shrink:0;flex-wrap:wrap}
+.math-tabs button{border:none;background:#fff;border-radius:6px;padding:5px 10px;font-size:12px;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.math-tabs button.active,.math-tabs button:hover{background:var(--accent);color:#fff}
+.math-body{flex:1;min-height:0;display:flex;flex-direction:column}
+.math-frame{flex:1;border:0;width:100%;background:#fff}
+.math-foot{font-size:11px;padding:4px 8px;background:#f5eef2}
+.math-pop{position:absolute;inset:0;background:rgba(40,10,30,.55);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;z-index:5}
+.mp-card{background:#fff;border-radius:14px;padding:20px 22px;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.4)}
+.mp-card h2{margin:0 0 4px;color:var(--accent-dark)}.mp-card p{margin:0 0 14px;opacity:.7;font-size:13px}
+.mp-opts{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.mp-opts>div{width:150px;padding:16px 10px;border-radius:12px;background:#fbe8f1;cursor:pointer;font-weight:700;font-size:14px;transition:transform .15s,background .15s}
+.mp-opts>div:hover{transform:translateY(-3px);background:var(--accent);color:#fff}
+.mp-opts b{display:block;font-size:34px;margin-bottom:4px}.mp-opts small{display:block;font-weight:400;font-size:11px;opacity:.8;margin-top:4px}
+.mc{display:flex;flex-direction:column;height:100%;padding:8px;gap:6px}
+.mc-hist{flex:1;min-height:40px;overflow:auto;background:#faf3f7;border-radius:8px;padding:6px 8px;font-size:12px;text-align:right}
+.mc-hist div{cursor:pointer;opacity:.75;padding:1px 0}.mc-hist div:hover{opacity:1}
+.mc-in{font-size:24px;text-align:right;padding:8px 10px;border-radius:8px;border:2px solid #eadbe3;user-select:text;width:100%}
+.mc-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.mc-grid button{padding:10px 0;border:none;border-radius:8px;background:#f1e4eb;font-size:14px;cursor:pointer;font-weight:600}
+.mc-grid button:hover{background:#ffd3e6}.mc-grid .op{background:#e8d4e0}.mc-grid .eq{background:var(--accent);color:#fff;font-size:18px}
+
+/* web directory */
+.site-search{width:100%;padding:8px 12px;border-radius:18px;border:1px solid #ddd;font-size:13px}
+.site-note{font-size:11px;opacity:.65;margin:6px 0 2px}
+#content-sites h3{margin:12px 0 6px;font-size:13px;color:var(--accent-dark)}
+.site-row{display:flex;flex-wrap:wrap;gap:6px}
+.site{display:inline-flex;align-items:center;background:#fbe8f1;border-radius:16px;font-size:12px;overflow:hidden}
+.site a{padding:6px 4px 6px 12px;cursor:pointer}.site a:hover{color:var(--accent-dark);text-decoration:underline}
+.site i{font-style:normal;padding:6px 10px 6px 4px;cursor:pointer;opacity:.7}.site i:hover{opacity:1;color:var(--accent-dark)}
+.site.ext{background:#eee}
 </style>
 </head>
 <body class="teto-classic">
@@ -363,8 +435,8 @@ body.teto-sunset{background:linear-gradient(135deg,#ff7e5f,#feb47b,#ff5fa2);}
 <!-- ================= BOOT ================= -->
 <div id="boot">
   <div class="logo">TetOS</div>
-  <div class="sub">Kasane Teto Operating System — v2.0</div>
-  <div class="bar"><div class="fill"></div></div>
+  <div class="sub">Kasane Teto Operating System — v3.0</div>
+  <div class="boot-bar"><div class="fill"></div></div>
 </div>
 
 <!-- ================= LOCK SCREEN ================= -->
@@ -456,7 +528,7 @@ const VFS = {
       }},
       'bin':{type:'folder', children:{}},
       'etc':{type:'folder', children:{
-        'motd':{type:'file', content:'TetOS 2.1 — message of the day: run `help` for commands.'}
+        'motd':{type:'file', content:'TetOS 3.0 — message of the day: run `help` for commands.'}
       }}
     }
   }
@@ -1226,7 +1298,7 @@ function buildTerminalApp(root){
     </div>
   `;
   const out = document.getElementById('termOut');
-  termPrint(`TetOS Shell (tsh) v2.1 — type <span class="ok">help</span> for a command list, <span class="ok">man &lt;command&gt;</span> for details.`);
+  termPrint(`TetOS Shell (tsh) v3.0 — type <span class="ok">help</span> for a command list, <span class="ok">man &lt;command&gt;</span> for details.`);
   const input = document.getElementById('termIn');
   input.addEventListener('keydown', e=>{
     if(e.key==='Enter'){ runTermCmd(input.value); input.value=''; termHistIdx=-1; }
@@ -1380,7 +1452,7 @@ function PLAIN_COMMANDS(cmd, arg, args, stdin){
     case 'pwd': return termCwd;
     case 'whoami': return ENV.USER;
     case 'date': return new Date().toString();
-    case 'uname': return args.includes('-a') ? 'TetOS 2.1 tetos.local 6.6.0-tetos x86_64 GNU/Linux (browser)' : 'TetOS';
+    case 'uname': return args.includes('-a') ? 'TetOS 3.0 tetos.local 6.6.0-tetos x86_64 GNU/Linux (browser)' : 'TetOS';
 
     // pipeline utilities
     case 'grep': {
@@ -1670,7 +1742,7 @@ function TERM_COMMANDS(cmd, arg, args){
       termPrint(`<pre style="margin:0;">
   ▛▀▀▀▜   teto@tetos
   ▌▓▓▓▐   ---------------
-  ▙▄▄▄▟   OS: TetOS 2.1 (browser)
+  ▙▄▄▄▟   OS: TetOS 3.0 (browser)
           Host: ${navigator.platform || 'web'}
           Kernel: fake.js 6.6
           Shell: tsh
@@ -2070,7 +2142,7 @@ function buildSettingsApp(root){
     </div>
     <div class="settings-section">
       <h3>ℹ️ About</h3>
-      <div style="font-size:12px;opacity:.75;">TetOS 2.1 — an in-browser desktop. Your files, notes, and theme are saved automatically and will still be here next time you open this.</div>
+      <div style="font-size:12px;opacity:.75;">TetOS 3.0 — an in-browser desktop. Your files, notes, and theme are saved automatically and will still be here next time you open this.</div>
     </div>
   `;
   const tr = document.getElementById('themeRow');
@@ -2143,6 +2215,487 @@ function resetVFS(){
 /* =========================================================================
    GLOBAL: click empty desktop to deselect + close ctx menu already wired above
    ========================================================================= */
+
+/* =========================================================================
+   TetOS 3.0 ADDON — persistence, terminal+sudo, file manager, math, sites, taskbar
+   ========================================================================= */
+/* ---- persistent storage: IndexedDB (large) with localStorage fallback ---- */
+(function(){
+  const db=new Promise((res,rej)=>{try{const r=indexedDB.open('tetos',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);}catch(e){rej(e);}});
+  db.catch(()=>{});
+  const tx=async(m,f)=>{const d=await db;return new Promise((res,rej)=>{const t=d.transaction('kv',m);const rq=f(t.objectStore('kv'));t.oncomplete=()=>res(rq&&rq.result);t.onerror=()=>rej(t.error);});};
+  window.storage={
+    async get(k){let v;try{v=await tx('readonly',s=>s.get(k));}catch(e){v=localStorage.getItem(k);} if(v==null)throw new Error('nf'); return {key:k,value:v};},
+    async set(k,v){try{await tx('readwrite',s=>s.put(v,k));}catch(e){localStorage.setItem(k,v);} return {key:k,value:v};}
+  };
+})();
+const flushSave=()=>{try{window.storage.set(STORAGE_KEY_VFS,JSON.stringify(VFS.root));window.storage.set(STORAGE_KEY_SETTINGS,JSON.stringify(currentSettings));}catch(e){}};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)flushSave();});
+window.addEventListener('pagehide',flushSave);
+
+/* ---- app registry ---- */
+APPS.length=0;
+APPS.push(
+ {id:'files',name:'Files',icon:'📁',desktop:true},{id:'browser',name:'Browser',icon:'🌐',desktop:true},
+ {id:'sites',name:'Web Directory',icon:'🧭',desktop:true},{id:'notes',name:'Notes',icon:'📝',desktop:true},
+ {id:'terminal',name:'Terminal',icon:'💻',desktop:true},{id:'math',name:'Math',icon:'🧮',desktop:true},
+ {id:'vm',name:'VM Sandbox',icon:'🧪',desktop:true},{id:'paint',name:'Paint',icon:'🎨',desktop:true},
+ {id:'music',name:'Music',icon:'🎵',desktop:false},{id:'photos',name:'Photos',icon:'🖼️',desktop:false},
+ {id:'taskmgr',name:'Task Manager',icon:'📊',desktop:false},{id:'settings',name:'Settings',icon:'⚙️',desktop:true});
+delete winDefaults.calc;
+Object.assign(winDefaults,{math:{title:'Math',w:560,h:470,x:150,y:50},sites:{title:'Web Directory',w:580,h:470,x:120,y:70}});
+winDefaults.files.w=640; winDefaults.terminal.w=600; winDefaults.terminal.h=380; winDefaults.settings.h=520;
+
+function renderAppContent(id){
+  const c=document.getElementById('content-'+id);
+  const b={files:buildFilesApp,browser:buildBrowserApp,notes:buildNotesApp,terminal:buildTerminalApp,vm:buildVmApp,paint:buildPaintApp,music:buildMusicApp,photos:buildPhotosApp,taskmgr:buildTaskMgrApp,settings:buildSettingsApp,math:buildMathApp,sites:buildSitesApp};
+  if(c&&b[id]) b[id](c);
+}
+const _ow=openWin;
+openWin=function(id,arg){
+  if(id==='calc'){id='math';arg='calc';}
+  const was=winStates[id]&&winStates[id].open;
+  _ow(id,arg);
+  if(id==='math'){ if(arg&&arg!=='x') mathPick(arg); else if(!was) mathPop(true); }
+};
+
+/* ---- boot wrapper: restore everything, build new apps ---- */
+const _bw=buildWindows;
+let _lastL='';
+buildWindows=function(){
+  if(currentSettings.vm) vmFiles=currentSettings.vm;
+  if(currentSettings.thist) termHistory=currentSettings.thist;
+  const th=getNode('/home/teto'); ['Trash','Downloads','Desktop'].forEach(d=>{ if(th&&!th.children[d]) th.children[d]={type:'folder',children:{}}; });
+  _bw();
+  renderAppContent('math'); renderAppContent('sites');
+  document.getElementById('content-math').classList.add('no-pad');
+  // tray
+  const tray=document.getElementById('trayArea'),[vol,bat]=tray.querySelectorAll('span[title]');
+  let muted=false; vol.style.cursor='pointer'; vol.onclick=()=>{muted=!muted; if(audioEl)audioEl.muted=muted; vol.textContent=muted?'🔇':'🔊';};
+  if(navigator.getBattery) navigator.getBattery().then(b=>{const u=()=>bat.textContent=(b.charging?'⚡':'🔋')+Math.round(b.level*100)+'%';u();b.onlevelchange=b.onchargingchange=u;}).catch(()=>{});
+  const net=document.createElement('span'); net.title='Network'; const nu=()=>net.textContent=navigator.onLine?'📶':'🚫'; nu(); addEventListener('online',nu); addEventListener('offline',nu); bat.after(net);
+  // pinned apps
+  const pins=document.createElement('div'); pins.id='pinned';
+  ['files','browser','terminal','math'].forEach(id=>{const a=APPS.find(x=>x.id===id),p=document.createElement('button');p.className='pin';p.title=a.name;p.textContent=a.icon;p.onclick=()=>openWin(id);pins.appendChild(p);});
+  document.getElementById('startBtn').after(pins);
+  // floating start pill + hot edge for auto-hide
+  const pill=document.createElement('button'); pill.id='tbPill'; pill.textContent='🍞'; pill.onclick=e=>{e.stopPropagation();toggleStart();}; document.body.appendChild(pill);
+  const hot=document.createElement('div'); hot.id='tbHot'; document.body.appendChild(hot);
+  const tb=document.getElementById('taskbar');
+  hot.onmouseenter=()=>tb.classList.add('reveal');
+  tb.onmouseleave=()=>{ if(!document.getElementById('startMenu').classList.contains('open')) tb.classList.remove('reveal'); };
+  new MutationObserver(()=>{ if(!document.body.classList.contains('tbok')) applyTaskbar(); }).observe(document.body,{attributes:true,attributeFilter:['class']});
+  applyTaskbar();
+  // restore windows
+  const L=currentSettings.wins||{};
+  Object.keys(L).forEach(id=>{const w=document.getElementById('win-'+id),s=L[id]; if(!w)return; w.style.left=Math.max(0,s.x)+'px'; w.style.top=Math.max(0,s.y)+'px'; w.style.width=s.w+'px'; w.style.height=s.h+'px'; if(s.o&&id!=='math') openWin(id);});
+  setInterval(()=>{const L={};for(const id in winStates){const w=document.getElementById('win-'+id);if(!w||w.dataset.max)continue;L[id]={o:winStates[id].open,x:w.offsetLeft,y:w.offsetTop,w:w.offsetWidth,h:w.offsetHeight};}const s=JSON.stringify(L);if(s!==_lastL){_lastL=s;currentSettings.wins=L;persistSettings();}},3000);
+  document.addEventListener('input',e=>{ if(e.target.id&&e.target.id.startsWith('vm-')){currentSettings.vm=vmFiles;persistSettings();} });
+};
+
+/* ---- taskbar ---- */
+const TBD={vis:'always',pos:'bottom',search:true,pins:true,secs:false,h24:false};
+const TB=()=>Object.assign({},TBD,currentSettings.tb||{});
+function applyTaskbar(){
+  const t=TB(),b=document.body;
+  b.classList.add('tbok'); b.classList.toggle('tb-top',t.pos==='top'); b.classList.toggle('tb-auto',t.vis==='auto'); b.classList.toggle('tb-hidden',t.vis==='hidden'); b.classList.toggle('tb-nosearch',!t.search);
+  const p=document.getElementById('pinned'); if(p)p.style.display=t.pins?'flex':'none';
+  if(t.vis!=='auto'){const tbEl=document.getElementById('taskbar'); if(tbEl)tbEl.classList.remove('reveal');}
+}
+function setTB(k,v){currentSettings.tb=Object.assign(TB(),{[k]:v});persistSettings();applyTaskbar();tickClock();}
+document.addEventListener('keydown',e=>{ if(e.ctrlKey&&e.altKey&&e.key.toLowerCase()==='b'){setTB('vis',TB().vis==='hidden'?'always':'hidden');e.preventDefault();} });
+function maximizeWinId(id){
+  const w=document.getElementById('win-'+id),t=TB(),on=t.vis==='always',top=on&&t.pos==='top'?44:0,h=on?'calc(100vh - 44px)':'100vh';
+  if(!w.dataset.max){w.dataset.old=w.style.cssText;w.style.cssText+=`left:0px;top:${top}px;width:100vw;height:${h};z-index:${++z};`;w.dataset.max='true';}
+  else{w.style.cssText=w.dataset.old;w.dataset.max='';}
+  focusWin(id);
+}
+function tickClock(){
+  const d=new Date(),t=TB(),o={hour:'2-digit',minute:'2-digit',hour12:!t.h24}; if(t.secs)o.second='2-digit';
+  const tm=d.toLocaleTimeString([],o),ds=d.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'});
+  const c=document.getElementById('clock'); if(!c)return; c.textContent=tm; document.getElementById('dateSmall').textContent=ds;
+  const lt=document.getElementById('lockTime'); if(lt){lt.textContent=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:!t.h24});document.getElementById('lockDate').textContent=ds;}
+}
+
+/* =========================================================================
+   FILE SYSTEM: protection (sudo), trash, import/export
+   ========================================================================= */
+let termRoot=false,_den=false,sudoUntil=0,termPending=null;
+const R=()=>termRoot||ENV.USER==='root';
+const PROT=p=>/^\/(etc|bin|usr|sys)(\/|$)/.test(p);
+const _vc=vfsCreate,_vd=vfsDelete,_vr=vfsRename;
+vfsCreate=(p,t,c)=>{if(PROT(p)&&!R()){_den=true;return false;}return _vc(p,t,c);};
+vfsDelete=p=>{if(PROT(p)&&!R()){_den=true;return false;}return _vd(p);};
+vfsRename=(p,n)=>{if(PROT(p)&&!R()){_den=true;return false;}return _vr(p,n);};
+const base=p=>p.split('/').filter(Boolean).pop()||'/', dirOf=p=>'/'+splitPath(p).slice(0,-1).join('/');
+function moveTo(p,dest){
+  const {parent,name}=getParent(p),d=getNode(dest);
+  if(!parent||!d||d.type!=='folder'||!parent.children[name])return false;
+  if((PROT(dest)||PROT(p))&&!R()){_den=true;return false;}
+  const nn=d.children[name]?uniqueName(dest,name):name; d.children[nn]=parent.children[name]; delete parent.children[name]; persistVFS(); return nn;
+}
+function copyTo(p,dest,newName){
+  const n=getNode(p),d=getNode(dest); if(!n||!d||d.type!=='folder')return false;
+  if(PROT(dest)&&!R()){_den=true;return false;}
+  const nm=newName||base(p),nn=d.children[nm]?uniqueName(dest,nm):nm; d.children[nn]=JSON.parse(JSON.stringify(n)); persistVFS(); return nn;
+}
+function trashPath(p){ if(p.startsWith('/home/teto/Trash/')) return vfsDelete(p); return moveTo(p,'/home/teto/Trash'); }
+function downloadPath(p){
+  const n=getNode(p); if(!n||n.type!=='file')return toast('Only files can be downloaded','⚠️');
+  const c=n.content||'',a=document.createElement('a');
+  a.href=c.startsWith('data:')?c:URL.createObjectURL(new Blob([c],{type:'text/plain'})); a.download=base(p); document.body.appendChild(a); a.click(); a.remove(); toast('Downloaded '+base(p),'⬇️');
+}
+function importFiles(files,dest){
+  [...files].forEach(f=>{
+    const d=dest||(f.type.startsWith('image/')?'/home/teto/Pictures':f.type.startsWith('audio/')?'/home/teto/Music':'/home/teto/Documents');
+    const textual=f.type.startsWith('text/')||/\.(txt|md|js|json|css|html|py|csv|xml|log|ts|sh)$/i.test(f.name);
+    const r=new FileReader();
+    r.onload=()=>{ vfsCreate(d+'/'+uniqueName(d,f.name),'file',r.result); refreshFiles(); if(typeof renderPhotoGrid==='function')renderPhotoGrid(); toast('Imported '+f.name+' → '+d.replace('/home/teto','~'),'📥'); };
+    textual?r.readAsText(f):r.readAsDataURL(f);
+  });
+}
+function pickUpload(dest){const i=document.createElement('input');i.type='file';i.multiple=true;i.onchange=()=>importFiles(i.files,dest);i.click();}
+document.addEventListener('dragover',e=>{ if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files'))e.preventDefault(); });
+document.addEventListener('drop',e=>{ if(e.defaultPrevented)return; if(e.dataTransfer&&e.dataTransfer.files.length){e.preventDefault();importFiles(e.dataTransfer.files);} });
+
+/* =========================================================================
+   FILES APP (rewritten): sidebar, drag & drop, multi-select, trash, upload
+   ========================================================================= */
+let fSel=new Set(),fView='grid',fQ='',fClip=null,_lc='';
+const PLACES=[['🏠','Home','/home/teto'],['📄','Documents','/home/teto/Documents'],['🖼️','Pictures','/home/teto/Pictures'],['🎵','Music','/home/teto/Music'],['⬇️','Downloads','/home/teto/Downloads'],['🧩','Projects','/home/teto/Projects'],['🗑️','Trash','/home/teto/Trash']];
+function buildFilesApp(root){
+  root.innerHTML=`<div class="files-wrap"><div class="files-toolbar"><button onclick="filesUp()" title="Up">⬆</button><button onclick="filesNewFolder()">📁+</button><button onclick="filesNewFile()">📄+</button><button onclick="pickUpload(filesCwd)">⬆ Upload</button><button onclick="fView=fView==='grid'?'list':'grid';refreshFiles()" title="Toggle view">☰</button><button id="fTrashBtn" onclick="filesEmptyTrash()" style="display:none">🗑 Empty</button><div class="breadcrumb" id="filesBreadcrumb"></div><input id="fSearch" class="f-search" placeholder="🔍 filter" oninput="fQ=this.value;refreshFiles()"></div><div style="display:flex;flex:1;min-height:0"><div class="f-side" id="fSide"></div><div class="files-grid" id="filesGrid" tabindex="0"></div></div></div>`;
+  const g=document.getElementById('filesGrid');
+  g.oncontextmenu=filesGridContextMenu;
+  g.ondragover=e=>e.preventDefault();
+  g.ondrop=e=>fDropOn(e,filesCwd);
+  g.onclick=()=>{fSel.clear();refreshFiles();};
+  g.onkeydown=e=>{
+    const sel=[...fSel].map(n=>filesCwd.replace(/\/$/,'')+'/'+n),k=e.key.toLowerCase();
+    if(e.key==='Delete'&&sel.length){fDelete(sel);}
+    else if(e.key==='F2'&&sel.length===1){fRename(sel[0]);}
+    else if(e.ctrlKey&&k==='a'){e.preventDefault();Object.keys(getNode(filesCwd).children).forEach(n=>fSel.add(n));refreshFiles();}
+    else if(e.ctrlKey&&(k==='c'||k==='x')&&sel.length){fClip={paths:sel,cut:k==='x'};toast((k==='x'?'Cut ':'Copied ')+sel.length+' item(s)','📋');}
+    else if(e.ctrlKey&&k==='v')filesPaste();
+  };
+  refreshFiles();
+}
+function fDropOn(e,dest){
+  e.preventDefault();e.stopPropagation();
+  document.querySelectorAll('.drop').forEach(x=>x.classList.remove('drop'));
+  const raw=e.dataTransfer.getData('tetos/paths');
+  if(!raw){ if(e.dataTransfer.files.length)importFiles(e.dataTransfer.files,dest); return; }
+  let n=0; JSON.parse(raw).forEach(p=>{ if(dest===p||dest.startsWith(p+'/')||dirOf(p)===dest)return; if(moveTo(p,dest))n++; });
+  if(_den){_den=false;toast('Permission denied (protected folder)','🔒');}
+  if(n)toast('Moved '+n+' item(s) → '+base(dest),'📦'); fSel.clear(); refreshFiles();
+}
+function fRename(path){const o=base(path),nn=prompt('Rename to:',o);if(nn&&nn!==o){if(!vfsRename(path,nn))toast('Rename failed','⚠️');fSel.clear();refreshFiles();}}
+function fDelete(paths){
+  const inTrash=paths[0].startsWith('/home/teto/Trash/');
+  if(inTrash&&!confirm('Permanently delete '+paths.length+' item(s)?'))return;
+  paths.forEach(p=>trashPath(p)); if(_den){_den=false;toast('Permission denied','🔒');}
+  fSel.clear(); refreshFiles(); toast(inTrash?'Deleted forever':'Moved to Trash','🗑️');
+}
+function filesEmptyTrash(){const t=getNode('/home/teto/Trash');if(t&&confirm('Empty Trash?')){t.children={};persistVFS();refreshFiles();}}
+function filesPaste(){
+  if(!fClip||!fClip.paths.length)return;
+  fClip.paths.forEach(p=>fClip.cut?moveTo(p,filesCwd):copyTo(p,filesCwd));
+  if(fClip.cut)fClip=null; if(_den){_den=false;toast('Permission denied','🔒');} refreshFiles(); toast('Pasted','📋');
+}
+function filesGridContextMenu(e){
+  e.preventDefault();e.stopPropagation();
+  const it=[{label:'📁+ New Folder',fn:filesNewFolder},{label:'📄+ New File',fn:filesNewFile},{label:'⬆ Upload files…',fn:()=>pickUpload(filesCwd)}];
+  if(fClip)it.push({label:'📋 Paste',fn:filesPaste});
+  it.push({label:'🔄 Refresh',fn:filesRefresh}); showCtxMenu(e.clientX,e.clientY,it);
+}
+function refreshFiles(){
+  const g=document.getElementById('filesGrid'),bc=document.getElementById('filesBreadcrumb'); if(!g)return;
+  if(_lc!==filesCwd){fSel.clear();fQ='';const s=document.getElementById('fSearch');if(s)s.value='';_lc=filesCwd;}
+  const parts=splitPath(filesCwd),dz=p=>`ondragover="event.preventDefault();this.classList.add('drop')" ondragleave="this.classList.remove('drop')" ondrop="fDropOn(event,'${p}')"`;
+  bc.innerHTML=`<span onclick="filesNav('/')" ${dz('/')}>🏠</span>`+parts.map((p,i)=>{const path='/'+parts.slice(0,i+1).join('/');return ' / <span onclick="filesNav(\''+path+'\')" '+dz(path)+'>'+p+'</span>';}).join('');
+  document.getElementById('fSide').innerHTML=PLACES.map(([i,n,p])=>`<div class="f-place ${filesCwd===p?'on':''}" onclick="filesNav('${p}')" ${dz(p)}>${i} ${n}</div>`).join('');
+  document.getElementById('fTrashBtn').style.display=filesCwd==='/home/teto/Trash'?'':'none';
+  g.className='files-grid'+(fView==='list'?' list':'');
+  const node=getNode(filesCwd); g.innerHTML='';
+  if(!node||node.type!=='folder'){g.innerHTML='<div class="files-empty">Not a folder</div>';return;}
+  const entries=Object.keys(node.children).filter(n=>!fQ||n.toLowerCase().includes(fQ.toLowerCase())).sort((a,b)=>{const A=node.children[a],B=node.children[b];if(A.type!==B.type)return A.type==='folder'?-1:1;return a.localeCompare(b);});
+  if(!entries.length){g.innerHTML='<div class="files-empty">'+(fQ?'No matches':'This folder is empty<br><small>Drop files here to import them</small>')+'</div>';return;}
+  entries.forEach(name=>{
+    const item=node.children[name],path=filesCwd.replace(/\/$/,'')+'/'+name,el=document.createElement('div');
+    const isImg=(item.content||'').startsWith('data:image');
+    el.className='file-item'+(fSel.has(name)?' selected':''); el.draggable=true;
+    const size=item.type==='folder'?Object.keys(item.children).length+' items':((item.content||'').length>1024?Math.round((item.content||'').length/1024)+' KB':(item.content||'').length+' B');
+    el.innerHTML=`<div class="fi-icon">${item.type==='folder'?'📁':isImg?`<img src="${item.content}" class="fi-thumb">`:fileIconFor(name)}</div><span></span><em class="fi-size">${size}</em>`;
+    el.querySelector('span').textContent=name;
+    const open=()=>item.type==='folder'?filesNav(path):openFileFromVFS(path);
+    el.ondblclick=open;
+    el.onclick=e=>{e.stopPropagation();if(e.ctrlKey||e.metaKey){fSel.has(name)?fSel.delete(name):fSel.add(name);}else{fSel.clear();fSel.add(name);}refreshFiles();document.getElementById('filesGrid').focus();};
+    el.ondragstart=e=>{if(!fSel.has(name)){fSel.clear();fSel.add(name);}e.dataTransfer.setData('tetos/paths',JSON.stringify([...fSel].map(n=>filesCwd.replace(/\/$/,'')+'/'+n)));e.dataTransfer.effectAllowed='move';};
+    if(item.type==='folder'){el.ondragover=e=>{e.preventDefault();e.stopPropagation();el.classList.add('drop');};el.ondragleave=()=>el.classList.remove('drop');el.ondrop=e=>fDropOn(e,path);}
+    el.oncontextmenu=e=>{
+      e.preventDefault();e.stopPropagation(); if(!fSel.has(name)){fSel.clear();fSel.add(name);refreshFiles();}
+      const sel=[...fSel].map(n=>filesCwd.replace(/\/$/,'')+'/'+n),inT=filesCwd.startsWith('/home/teto/Trash');
+      const m=[{label:'Open',fn:open}];
+      if(/\.html?$/i.test(name))m.push({label:'🧪 Run in VM',fn:()=>{vmFiles={html:item.content||'',css:'',js:''};openWin('vm');buildVmApp(document.getElementById('content-vm'));}});
+      if(item.type==='file')m.push({label:'⬇ Download',fn:()=>downloadPath(path)});
+      m.push({label:'Rename (F2)',fn:()=>fRename(path)},{label:'Copy',fn:()=>{fClip={paths:sel,cut:false};toast('Copied','📋');}},{label:'Cut',fn:()=>{fClip={paths:sel,cut:true};toast('Cut','✂️');}});
+      if(item.type==='folder'&&fClip)m.push({label:'📋 Paste into folder',fn:()=>{const s=filesCwd;filesCwd=path;filesPaste();filesCwd=s;refreshFiles();}});
+      if(inT)m.push({label:'↩ Restore to Home',fn:()=>{sel.forEach(p=>moveTo(p,'/home/teto'));refreshFiles();}});
+      m.push({sep:true},{label:'ℹ Properties',fn:()=>toast(name+' — '+item.type+', '+size,'ℹ️')},{label:inT?'Delete forever':'🗑 Move to Trash',fn:()=>fDelete(sel)});
+      showCtxMenu(e.clientX,e.clientY,m);
+    };
+    g.appendChild(el);
+  });
+}
+function filesNewFolder(){const n=prompt('New folder name:','New Folder');if(!n)return;if(!vfsCreate(filesCwd+'/'+uniqueName(filesCwd,n),'folder'))toast('Cannot create here','🔒');_den=false;refreshFiles();}
+function filesNewFile(){const n=prompt('New file name:','note.txt');if(!n)return;if(!vfsCreate(filesCwd+'/'+uniqueName(filesCwd,n),'file',''))toast('Cannot create here','🔒');_den=false;refreshFiles();}
+function openFileFromVFS(path){
+  const n=getNode(path); if(!n)return; const c=n.content||'',nm=base(path);
+  if(c.startsWith('data:image')){openWin('photos');setTimeout(()=>viewPhotoData(c,nm),50);return;}
+  if(c.startsWith('data:audio')){openWin('music');musicTracks.push({name:nm,url:c});renderMusicList();musicPlayIndex(musicTracks.length-1);return;}
+  if(c.startsWith('data:')){downloadPath(path);return;}
+  openWin('notes'); notesOpenPath(path);
+}
+
+/* =========================================================================
+   TERMINAL: sudo, apt, scripting, real file tools
+   ========================================================================= */
+const ALIASES=()=>currentSettings.aliases||(currentSettings.aliases={});
+const PKGS={cowsay:'a talking cow',fortune:'random wisdom',sl:'a steam locomotive',lolcat:'rainbow text'};
+const P=h=>termPrint(h), ERR=s=>`<span class="err">${s}</span>`, esc=escapeHtml, pre=s=>P('<pre style="margin:0;">'+esc(s)+'</pre>');
+const hasPkg=n=>(currentSettings.pkgs||[]).includes(n);
+const pathsOf=a=>a.filter(x=>!x.startsWith('-')).map(x=>normalizePath(termCwd,x));
+const deny=p=>{ if(PROT(p)&&!R()){P(ERR('Permission denied: '+esc(p)+' (try <b>sudo</b>)'));return true;} return false; };
+const expandVars=s=>s.replace(/^(["'])([\s\S]*)\1$/,'$2').replace(/\$(\w+)/g,(m,k)=>ENV[k]??'');
+function runJS(code){const o=[],c={log:(...a)=>o.push(a.map(x=>typeof x==='object'?JSON.stringify(x):String(x)).join(' ')),warn:(...a)=>o.push(a.join(' ')),error:(...a)=>o.push('ERR '+a.join(' '))};try{const r=Function('console',code)(c);if(r!==undefined)o.push(String(r));}catch(e){o.push('⚠ '+e.message);}return o.join('\n');}
+function askPass(cb){const i=document.getElementById('termIn');i.type='password';document.getElementById('termPrompt').textContent='Password:';termPending=pw=>{i.type='text';cb(pw);};}
+function authThen(ok,n=0){
+  if(Date.now()<sudoUntil||ENV.USER==='root')return ok();
+  askPass(pw=>{ if(pw===(currentSettings.sudoPass||'teto')){sudoUntil=Date.now()+3e5;ok();} else if(n>=2)P(ERR('sudo: 3 incorrect password attempts')); else {P(ERR('Sorry, try again.'));authThen(ok,n+1);} });
+}
+const asRoot=fn=>{termRoot=true;try{fn();}catch(e){P(ERR('tsh: '+e.message));}finally{termRoot=false;}};
+const needPkg=(n,fn)=>(arg,args)=>hasPkg(n)?fn(arg,args):P(ERR(n+': command not found')+' — install it with <span class="ok">sudo apt install '+n+'</span>');
+Object.assign(MAN_PAGES,{
+  sudo:'sudo <cmd> — run a command as root (default password: teto, change it with `passwd`)',su:'su — become root until you type `exit`',passwd:'passwd — change the sudo/root password',
+  apt:'apt update|list|install <pkg>|remove <pkg> — package manager (needs sudo)',node:'node <file.js> | node -e "code" — run JavaScript',curl:'curl <url> — fetch a URL (blocked by CORS on many sites)',
+  alias:'alias name=command — create a shortcut (saved)',unalias:'unalias name — remove an alias',download:'download <file> — save a TetOS file to your real computer',upload:'upload — import files from your computer',
+  taskbar:'taskbar show|hide|auto|top|bottom — control the taskbar',sites:'sites — list websites in the Web Directory',du:'du [path] — size of a path',chmod:'chmod — accepted but permissions are path-based here',
+  head:'head [-n N] [file] — first N lines of a file or piped input',tail:'tail [-n N] [file] — last N lines',grep:'grep [-i] [-v] pattern [file]',wc:'wc [-l|-w|-c] [file]',sort:'sort [-r] [file]',
+  cp:'cp [-r] <src...> <dest> — copy',mv:'mv <src...> <dest> — move or rename',rm:'rm [-r] [-f] <path...> — delete',mkdir:'mkdir [-p] <dir...>',touch:'touch <file...>',cowsay:'cowsay <text> (apt package)',fortune:'fortune (apt package)',sl:'sl (apt package)',lolcat:'lolcat <text> (apt package)'});
+['grep','wc','sort','uniq','head','tail','nl','rev','cut'].forEach(c=>PIPEABLE_CMDS.add(c));
+['echo','sort','uniq'].forEach(c=>PIPEABLE_CMDS.add(c));
+const _pc=PLAIN_COMMANDS;
+PLAIN_COMMANDS=function(cmd,arg,args,stdin){
+  if(cmd==='echo')return expandVars(arg);
+  if(['grep','wc','sort','uniq','head','tail','nl','rev','cut'].includes(cmd)&&!stdin){
+    const f=[...args].reverse().find(a=>!a.startsWith('-')&&isFile(normalizePath(termCwd,a)));
+    if(f&&!(cmd==='grep'&&args.filter(a=>!a.startsWith('-')).length<2)){stdin=getNode(normalizePath(termCwd,f)).content||'';args=args.filter(a=>a!==f);arg=args.join(' ');}
+  }
+  if(cmd==='head'||cmd==='tail'){const i=args.indexOf('-n'),n=i>=0?args[i+1]:(args.find(a=>/^-\d+$/.test(a))||'').slice(1);if(n)arg=n;}
+  return _pc(cmd,arg,args,stdin);
+};
+const EXT={
+  help(){P(`<pre style="margin:0;">TetOS Shell 3.0 — command reference
+  <b>Files</b>     ls cd pwd cat mkdir[-p] touch rm[-rf] mv cp[-r] tree find stat du less
+  <b>Edit</b>      echo write edit nano vi download upload
+  <b>Pipes</b>     cmd | cmd    cmd &gt; file    cmd &gt;&gt; file    ($VAR works in echo)
+  <b>Text</b>      grep wc sort uniq head tail nl rev cut   (work on files or pipes)
+  <b>Power</b>     <span class="ok">sudo</span> su passwd apt node curl alias unalias calc
+  <b>System</b>    ps kill top df free uname env export whoami hostname uptime neofetch
+  <b>Apps</b>      apps open &lt;app|file&gt; openurl sites taskbar theme accent
+  <b>Session</b>   clear history [-c] date man reboot shutdown lock exit
+  Try:  sudo apt install cowsay   |   cowsay hi   |   ls -l | sort -r   |   node -e "console.log(2**10)"
+</pre>`);},
+  sudo(arg){ if(!arg)return P(ERR('usage: sudo &lt;command&gt;')); if(arg==='su'||arg==='-i')return EXT.su(); authThen(()=>asRoot(()=>runSegment(arg))); },
+  su(){ authThen(()=>{ENV.USER='root';ENV.HOME='/root';P('<span class="ok">Now root. Type exit to leave. With great power…</span>');}); },
+  exit(){ if(ENV.USER==='root'){ENV.USER='teto';ENV.HOME='/home/teto';P('logout');}else minimizeWin('terminal'); },
+  passwd(){ authThen(()=>{askPass(pw=>{ if(!pw){P(ERR('passwd: password unchanged'));return;} currentSettings.sudoPass=pw;persistSettings();P('<span class="ok">password updated</span>');updatePrompt(); });}); },
+  apt(arg,args){
+    const sub=args[0],pk=args.slice(1);
+    if(sub==='list')return P(Object.entries(PKGS).map(([k,v])=>(hasPkg(k)?'[installed] ':'            ')+k+' — '+v).join('<br>'));
+    if(!R())return P(ERR('E: Could not open lock file — are you root? Try <b>sudo apt …</b>'));
+    if(sub==='update')return P('Hit:1 tetos.local stable InRelease<br>Reading package lists… <span class="ok">Done</span>');
+    if(sub==='install'||sub==='remove'){
+      if(!pk.length)return P(ERR('apt: specify a package'));
+      pk.forEach(k=>{ if(!PKGS[k])return P(ERR('E: Unable to locate package '+esc(k)));
+        const s=new Set(currentSettings.pkgs||[]); sub==='install'?s.add(k):s.delete(k); currentSettings.pkgs=[...s]; persistSettings(); P((sub==='install'?'Installed ':'Removed ')+'<span class="ok">'+esc(k)+'</span>'); });
+      return;
+    }
+    P(ERR('usage: apt update | list | install &lt;pkg&gt; | remove &lt;pkg&gt;'));
+  },
+  cowsay:needPkg('cowsay',a=>{const t=a||'moo',l='-'.repeat(t.length+2);pre(` ${l}\n< ${t} >\n ${l}\n        \\   ^__^\n         \\  (oo)\\_______\n            (__)\\       )\\/\\\n                ||----w |\n                ||     ||`);}),
+  fortune:needPkg('fortune',()=>{const f=['Have you tried turning it off and on again?','A closed terminal is a safe terminal.','There is no cloud, only other people\'s computers.','sudo make me a sandwich.','Today is a good day to touch grass.','rm -rf worries'];P(f[Math.floor(Math.random()*f.length)]);}),
+  sl:needPkg('sl',()=>pre('      ====        ________                ___________\n  _D _|  |_______/        \\__I_I_____===__|_________|\n   |(_)---  |   H\\________/ |   |        =|___ ___|\n   /     |  |   H  |  |     |   |         ||_| |_||\n  |      |  |   H  |__--------------------| [___] |\n  | ________|___H__/__|_____/[][]~\\_______|       |\n  |/ |   |-----------I_____I [][] []  D   |=======|__')),
+  lolcat:needPkg('lolcat',a=>P([...(a||'rainbow!')].map((c,i)=>`<span style="color:hsl(${i*28%360},95%,65%)">${esc(c)}</span>`).join(''))),
+  alias(arg){ if(!arg)return P(Object.entries(ALIASES()).map(([k,v])=>`alias ${k}='${esc(v)}'`).join('<br>')||'(no aliases)'); const i=arg.indexOf('=');if(i<1)return P(ERR('usage: alias name=command')); ALIASES()[arg.slice(0,i).trim()]=expandVars(arg.slice(i+1).trim());persistSettings();P('alias saved'); },
+  unalias(arg){ delete ALIASES()[arg]; persistSettings(); },
+  calc(arg){ try{P(String(+evalMath(arg).toPrecision(12)));}catch{P(ERR('calc: invalid expression'));} },
+  bc(arg){EXT.calc(arg);},
+  node(arg,args){
+    if(args[0]==='-e')return pre(runJS(arg.replace(/^-e\s*/,'').replace(/^(["'])([\s\S]*)\1$/,'$2')));
+    const n=getNode(normalizePath(termCwd,args[0]||'')); if(!n||n.type!=='file')return P(ERR('node: cannot find '+esc(args[0]||'')));
+    pre(runJS(n.content||''));
+  },
+  js(arg){EXT.node('-e '+arg,['-e']);},
+  curl(arg){ if(!arg)return P(ERR('usage: curl &lt;url&gt;')); P('fetching…'); fetch(arg).then(r=>r.text()).then(t=>pre(t.slice(0,4000))).catch(e=>P(ERR('curl: request failed (many sites block this with CORS): '+esc(e.message)))); },
+  download(arg){ if(!arg)return P(ERR('usage: download &lt;file&gt;')); downloadPath(normalizePath(termCwd,arg)); },
+  upload(){ pickUpload(termCwd); P('choose files in the picker…'); },
+  touch(a,args){ pathsOf(args).forEach(p=>{if(deny(p))return;if(!pathExists(p))vfsCreate(p,'file','');});refreshFiles(); },
+  mkdir(a,args){ pathsOf(args).forEach(p=>{if(deny(p))return;if(args.includes('-p')){let cur='';splitPath(p).forEach(s=>{cur+='/'+s;if(!pathExists(cur))vfsCreate(cur,'folder');});}else if(!vfsCreate(p,'folder'))P(ERR('mkdir: cannot create directory '+esc(base(p))+': File exists'));});refreshFiles(); },
+  rm(a,args){
+    const fl=args.filter(x=>x.startsWith('-')).join(''),rec=/r|R/.test(fl),force=fl.includes('f');
+    pathsOf(args).forEach(p=>{
+      if(p==='/'||p==='/home')return P(ERR('rm: it is dangerous to operate recursively on '+p));
+      if(deny(p))return; const n=getNode(p);
+      if(!n){if(!force)P(ERR('rm: cannot remove '+esc(base(p))+': No such file or directory'));return;}
+      if(n.type==='folder'&&!rec)return P(ERR('rm: cannot remove '+esc(base(p))+': Is a directory (use -r)'));
+      vfsDelete(p);}); refreshFiles(); },
+  rmdir(a,args){EXT.rm(a,['-r',...args]);},
+  cp(a,args){ const ps=pathsOf(args); if(ps.length<2)return P(ERR('usage: cp [-r] &lt;src...&gt; &lt;dest&gt;')); const dest=ps.pop();
+    ps.forEach(s=>{const n=getNode(s);if(!n)return P(ERR('cp: cannot stat '+esc(base(s))));if(n.type==='folder'&&!args.some(x=>/^-.*r/i.test(x)))return P(ERR('cp: -r not specified; omitting directory '+esc(base(s))));
+      if(deny(dest))return; if(isFolder(dest))copyTo(s,dest); else {const r=copyTo(s,dirOf(dest),base(dest));if(!r)P(ERR('cp: failed'));}}); refreshFiles(); },
+  mv(a,args){ const ps=pathsOf(args); if(ps.length<2)return P(ERR('usage: mv &lt;src...&gt; &lt;dest&gt;')); const dest=ps.pop();
+    ps.forEach(s=>{if(!pathExists(s))return P(ERR('mv: cannot stat '+esc(base(s))));if(deny(s)||deny(dest))return;
+      if(isFolder(dest))moveTo(s,dest); else if(dirOf(s)===dirOf(dest))vfsRename(s,base(dest)); else {copyTo(s,dirOf(dest),base(dest));vfsDelete(s);}}); refreshFiles(); },
+  write(a,args){ const p=normalizePath(termCwd,args[0]||''); if(!args[0])return P(ERR('usage: write &lt;file&gt; &lt;text&gt;')); if(deny(p))return; if(!pathExists(p))vfsCreate(p,'file',''); const n=getNode(p); n.content=(n.content?n.content+'\n':'')+expandVars(args.slice(1).join(' ')); persistVFS(); refreshFiles(); },
+  echo(a){P(esc(expandVars(a)));},
+  du(a,args){ const p=normalizePath(termCwd,args[0]||'.'),sz=n=>n.type==='folder'?Object.values(n.children).reduce((s,c)=>s+sz(c),0):(n.content||'').length,n=getNode(p); n?P(sz(n)+' bytes\t'+esc(p)):P(ERR('du: no such path')); },
+  chmod(){ P('<span style="opacity:.6">(permissions are path-based: /etc /bin /usr /sys need sudo)</span>'); },
+  chown(){EXT.chmod();},
+  less(a){TERM_COMMANDS('cat',a,[a]);}, more(a){TERM_COMMANDS('cat',a,[a]);},
+  nano(a){TERM_COMMANDS('edit',a,[a]);}, vi(a){TERM_COMMANDS('edit',a,[a]);}, vim(a){TERM_COMMANDS('edit',a,[a]);}, code(a){TERM_COMMANDS('edit',a,[a]);},
+  history(a,args){ if(args[0]==='-c'){termHistory=[];currentSettings.thist=[];persistSettings();return;} P(termHistory.map((h,i)=>i+'  '+esc(h)).join('<br>')); },
+  open(a){ const p=normalizePath(termCwd,a); if(APPS.find(x=>x.id===a)||a==='calc')return openWin(a); if(isFile(p))return openFileFromVFS(p); if(isFolder(p))return filesNav(p); P(ERR('open: unknown app or file — run <b>apps</b>')); },
+  sites(){ P(SITES.map(([c,l])=>'<b>'+c+'</b><br>'+l.map(s=>'  '+(s[2]?'✅':'↗ ')+' '+esc(s[0])+' — '+esc(s[1])).join('<br>')).join('<br>')+'<br><span style="opacity:.6">open one with: openurl &lt;url&gt;</span>'); },
+  taskbar(a){ const m={show:['vis','always'],hide:['vis','hidden'],auto:['vis','auto'],top:['pos','top'],bottom:['pos','bottom']}[a]; if(!m)return P(ERR('usage: taskbar show|hide|auto|top|bottom')); setTB(m[0],m[1]); P('taskbar: '+a); },
+  whoami(){P(ENV.USER);},
+  hostname(){P('tetos.local');}
+};
+['grep','wc','sort','uniq','head','tail','nl','rev','cut'].forEach(c=>EXT[c]=(arg,args)=>{const o=PLAIN_COMMANDS(c,arg,args,'');P(o?esc(o).replace(/\n/g,'<br>'):'<span style="opacity:.5">(no output)</span>');});
+const _tc=TERM_COMMANDS;
+TERM_COMMANDS=function(cmd,arg,args){
+  const al=ALIASES()[cmd]; if(al&&!TERM_COMMANDS._d){TERM_COMMANDS._d=1;try{runSegment(al+(arg?' '+arg:''));}finally{TERM_COMMANDS._d=0;}return;}
+  if(EXT[cmd])return EXT[cmd](arg,args);
+  return _tc(cmd,arg,args);
+};
+const _rs=runSegment;
+runSegment=function(seg){
+  const m=seg.match(/>>?\s*(\S+)\s*$/);
+  if(m&&PROT(normalizePath(termCwd,m[1]))&&!R())return P(ERR('Permission denied: '+esc(m[1])+' (try <b>sudo</b>)'));
+  return _rs(seg);
+};
+const _rt=runTermCmd;
+runTermCmd=function(raw){
+  if(termPending){const f=termPending;termPending=null;P('<span class="cmdline">Password: ••••</span>');f(raw);if(!termPending)updatePrompt();return;}
+  _rt(raw);
+  if(_den){_den=false;P(ERR('Permission denied (try <b>sudo</b>)'));}
+  currentSettings.thist=termHistory.slice(-200); persistSettings();
+};
+function updatePrompt(){ const h=ENV.USER==='root'?'/root':'/home/teto'; document.getElementById('termPrompt').textContent=`${ENV.USER}@tetos:${termCwd.replace(h,'~')}${ENV.USER==='root'?'#':'$'}`; }
+
+/* =========================================================================
+   MATH: pick a tool (Calculator or Desmos)
+   ========================================================================= */
+const DES={graph:['📈 Graphing','calculator'],sci:['🔬 Scientific','scientific'],geo:['📐 Geometry','geometry'],'3d':['🧊 3D','3d']};
+let mcDeg=true,mcAns=0,mcHist=[],mathCur='calc';
+function buildMathApp(root){
+  root.innerHTML=`<div class="math-wrap"><div class="math-tabs" id="mathTabs"></div><div class="math-body" id="mathBody"></div>
+  <div class="math-pop" id="mathPop"><div class="mp-card"><h2>🧮 Math Tools</h2><p>What do you want to use?</p><div class="mp-opts">
+  <div onclick="mathPick('calc')"><b>🧮</b>Calculator<small>scientific · history · keyboard</small></div>
+  <div onclick="mathPick('graph')"><b>📈</b>Desmos<small>graphing · scientific · geometry · 3D</small></div></div></div></div></div>`;
+  mathShow('calc');
+}
+function mathPop(on){const p=document.getElementById('mathPop');if(p)p.style.display=on?'flex':'none';}
+function mathPick(k){mathPop(false);mathShow(k);}
+function mathShow(k){
+  mathCur=k; const tabs=document.getElementById('mathTabs'),body=document.getElementById('mathBody'); if(!tabs)return;
+  tabs.innerHTML=`<button class="${k==='calc'?'active':''}" onclick="mathShow('calc')">🧮 Calculator</button>`+Object.keys(DES).map(d=>`<button class="${k===d?'active':''}" onclick="mathShow('${d}')">${DES[d][0]}</button>`).join('')+`<button onclick="mathPop(true)" title="Switch tool">⇄</button>`;
+  if(k==='calc'){ mathCalcUI(body); return; }
+  const u='https://www.desmos.com/'+DES[k][1];
+  body.innerHTML=`<iframe class="math-frame" src="${u}" allow="clipboard-write"></iframe><div class="math-foot">Desmos not loading? <a href="${u}" target="_blank" rel="noopener">Open it in a real tab ↗</a></div>`;
+}
+function evalMath(s){
+  s=s.replace(/÷/g,'/').replace(/×/g,'*').replace(/−/g,'-').replace(/π/g,'pi').replace(/√/g,'sqrt').replace(/\^/g,'**').replace(/(\d+(?:\.\d+)?)%/g,'($1/100)').replace(/\bAns\b/g,'ans');
+  const ok=['sin','cos','tan','asin','acos','atan','ln','log','sqrt','abs','exp','pi','e','ans','floor','ceil','round'];
+  if((s.match(/[a-zA-Z_]+/g)||[]).some(i=>!ok.includes(i))||/[^0-9a-zA-Z_+\-*/().,\s]/.test(s))throw 0;
+  const k=mcDeg?Math.PI/180:1,f={sin:x=>Math.sin(x*k),cos:x=>Math.cos(x*k),tan:x=>Math.tan(x*k),asin:x=>Math.asin(x)/k,acos:x=>Math.acos(x)/k,atan:x=>Math.atan(x)/k,ln:Math.log,log:Math.log10,sqrt:Math.sqrt,abs:Math.abs,exp:Math.exp,floor:Math.floor,ceil:Math.ceil,round:Math.round,pi:Math.PI,e:Math.E,ans:mcAns};
+  const r=Function(...Object.keys(f),'return ('+s+')')(...Object.values(f)); if(typeof r!=='number')throw 0; return r;
+}
+function mathCalcUI(b){
+  const keys=['DEG','sin(','cos(','tan(','C','ln(','log(','√(','^','⌫','(',')','π','e','÷','7','8','9','Ans','×','4','5','6','.','−','1','2','3','0','+'];
+  b.innerHTML=`<div class="mc"><div class="mc-hist" id="mcHist"></div><input id="mcIn" class="mc-in" placeholder="0" autocomplete="off" spellcheck="false"><div class="mc-grid">${keys.map(k=>`<button data-k="${k}" class="${'÷×−+^'.includes(k)?'op':''}">${k==='DEG'?(mcDeg?'DEG':'RAD'):k}</button>`).join('')}<button data-k="=" class="eq" style="grid-column:span 5">=</button></div></div>`;
+  const inp=document.getElementById('mcIn'),H=document.getElementById('mcHist');
+  const draw=()=>{H.innerHTML=mcHist.slice(-30).map(h=>`<div onclick="document.getElementById('mcIn').value='${h[1]}'">${h[0]} = <b>${h[1]}</b></div>`).join('');H.scrollTop=H.scrollHeight;};
+  const go=()=>{ if(!inp.value.trim())return; try{const r=+evalMath(inp.value).toPrecision(12);mcHist.push([inp.value,r]);mcAns=r;inp.value=String(r);draw();}catch{inp.style.outline='2px solid #e04b5c';setTimeout(()=>inp.style.outline='',500);} };
+  b.querySelectorAll('.mc-grid button').forEach(btn=>btn.onclick=()=>{const k=btn.dataset.k;
+    if(k==='C')inp.value=''; else if(k==='⌫')inp.value=inp.value.slice(0,-1); else if(k==='=')go();
+    else if(k==='DEG'){mcDeg=!mcDeg;btn.textContent=mcDeg?'DEG':'RAD';} else inp.value+=k; inp.focus();});
+  inp.onkeydown=e=>{if(e.key==='Enter')go();}; draw(); inp.focus();
+}
+
+/* =========================================================================
+   WEB DIRECTORY + bookmarks. [name, url, 1 = usually embeds inside TetOS]
+   ========================================================================= */
+const SITES=[
+ ['📚 Reference',[['Wikipedia','https://en.wikipedia.org/wiki/Main_Page',1],['Wiktionary','https://en.wiktionary.org',1],['Wikibooks','https://en.wikibooks.org',1],['Wikimedia Commons','https://commons.wikimedia.org',1],['Internet Archive','https://archive.org',1],['Project Gutenberg','https://www.gutenberg.org',1],['MDN Web Docs','https://developer.mozilla.org',1],['NASA','https://www.nasa.gov',1]]],
+ ['🧮 Math & Science',[['Desmos Graphing','https://www.desmos.com/calculator',1],['GeoGebra','https://www.geogebra.org/graphing',1],['Khan Academy','https://www.khanacademy.org',0],['Wolfram Alpha','https://www.wolframalpha.com',0],['PhET Simulations','https://phet.colorado.edu',1]]],
+ ['🎨 Create',[['Excalidraw','https://excalidraw.com',1],['Photopea','https://www.photopea.com',1],['JS Paint','https://jspaint.app',1],['Piskel (pixel art)','https://www.piskelapp.com',1],['CodePen','https://codepen.io',0]]],
+ ['🔍 Search',[['DuckDuckGo (lite)','https://html.duckduckgo.com/html/',1],['Marginalia','https://search.marginalia.nu',1],['Wiby','https://wiby.me',1],['Google','https://www.google.com',0],['Bing','https://www.bing.com',0]]],
+ ['🎮 Fun & Games',[['Lichess','https://lichess.org',1],['Neal.fun','https://neal.fun',1],['2048','https://play2048.co',1],['Hacker News','https://news.ycombinator.com',1],['Old Reddit','https://old.reddit.com',1]]],
+ ['💬 Big sites (open in a real tab)',[['YouTube','https://www.youtube.com',0],['GitHub','https://github.com',0],['Reddit','https://www.reddit.com',0],['X / Twitter','https://x.com',0],['Stack Overflow','https://stackoverflow.com',0],['Discord','https://discord.com/app',0]]],
+];
+const J=v=>JSON.stringify(v).replace(/'/g,'&#39;');
+const bms=()=>currentSettings.bookmarks||(currentSettings.bookmarks=[]);
+function openSite(url,emb){ if(emb){openWin('browser');newBrowserTab(url);} else window.open(url,'_blank','noopener'); }
+function toggleBm(name,url,emb){ const b=bms(),i=b.findIndex(x=>x[1]===url); i>=0?b.splice(i,1):b.push([name,url,emb]); persistSettings(); buildSitesApp(document.getElementById('content-sites')); }
+function buildSitesApp(root){
+  const q=(window._sq||'').toLowerCase(),chip=(s,star)=>`<span class="site ${s[2]?'':'ext'}"><a onclick='openSite(${J(s[1])},${s[2]?1:0})'>${s[2]?'✅':'↗'} ${esc(s[0])}</a><i onclick='toggleBm(${J(s[0])},${J(s[1])},${s[2]?1:0})' title="Bookmark">${bms().some(b=>b[1]===s[1])?'★':'☆'}</i></span>`;
+  const sec=(t,l)=>l.length?`<h3>${t}</h3><div class="site-row">${l.map(chip).join('')}</div>`:'';
+  root.innerHTML=`<input class="site-search" placeholder="🔍 Search sites, or type a URL and press Enter…" value="${esc(window._sq||'')}" oninput="window._sq=this.value;buildSitesApp(document.getElementById('content-sites'));{const i=document.querySelector('.site-search');i.focus();i.setSelectionRange(i.value.length,i.value.length)}" onkeydown="if(event.key==='Enter'&&this.value.includes('.')){openSite(/^https?:/.test(this.value)?this.value:'https://'+this.value,1)}">
+  <div class="site-note">✅ = usually loads inside TetOS · ↗ = site blocks embedding, opens in a real tab. Sites can change their rules, so a ✅ may occasionally fall back.</div>`
+  +sec('⭐ Bookmarks',bms().filter(b=>!q||b[0].toLowerCase().includes(q)))
+  +SITES.map(([t,l])=>sec(t,l.filter(s=>!q||s[0].toLowerCase().includes(q)))).join('');
+}
+const _bb=buildBrowserApp;
+buildBrowserApp=function(root){
+  _bb(root); const bar=root.querySelector('.browser-bar'),inp=document.getElementById('browserURL');
+  const star=document.createElement('button'); star.textContent='⭐'; star.title='Bookmark this page'; star.onclick=()=>{const t=currentTab();if(t&&t.url){toggleBm(t.title||t.url,t.url,1);toast('Bookmarks updated','⭐');}};
+  const dir=document.createElement('button'); dir.textContent='🧭'; dir.title='Web Directory'; dir.onclick=()=>openWin('sites');
+  bar.insertBefore(star,inp); bar.insertBefore(dir,inp);
+};
+BROWSER_QUICKLINKS.length=0;
+SITES.slice(0,5).forEach(([t,l])=>l.filter(s=>s[2]).slice(0,3).forEach(s=>BROWSER_QUICKLINKS.push({label:s[0],url:s[1]})));
+
+/* =========================================================================
+   SETTINGS (rewritten): taskbar, storage, backup
+   ========================================================================= */
+function buildSettingsApp(root){
+  const t=TB(),sel=(k,opts)=>`<select onchange="setTB('${k}',this.value)">${opts.map(([v,l])=>`<option value="${v}" ${t[k]===v?'selected':''}>${l}</option>`).join('')}</select>`,chk=(k,l)=>`<label class="toggle-row"><input type="checkbox" ${t[k]?'checked':''} onchange="setTB('${k}',this.checked)"> ${l}</label>`;
+  const kb=Math.round(JSON.stringify(VFS.root).length/1024);
+  root.innerHTML=`
+  <div class="settings-section"><h3>🎀 Themes</h3><div class="theme-row" id="themeRow"></div></div>
+  <div class="settings-section"><h3>🎨 Accent Color</h3><div class="accent-row" id="accentRow"></div></div>
+  <div class="settings-section"><h3>🖼 Custom Wallpaper</h3><input type="file" accept="image/*" onchange="setCustomBG(this)"><br><button onclick="resetWallpaper()">Reset wallpaper</button></div>
+  <div class="settings-section"><h3>🧱 Taskbar</h3>
+    <div class="toggle-row">Visibility ${sel('vis',[['always','Always shown'],['auto','Auto-hide (hover edge)'],['hidden','Hidden (🍞 button, Ctrl+Alt+B)']])}</div>
+    <div class="toggle-row">Position ${sel('pos',[['bottom','Bottom'],['top','Top']])}</div>
+    ${chk('search','Show search box')}${chk('pins','Show pinned apps')}${chk('secs','Show seconds')}${chk('h24','24-hour clock')}</div>
+  <div class="settings-section"><h3>💾 Storage & Backup</h3>
+    <div style="font-size:12px;opacity:.75;margin-bottom:4px;">Everything auto-saves in this browser (IndexedDB) — files ≈ ${kb} KB, plus settings, windows, terminal history and bookmarks.</div>
+    <button onclick="exportOS()">⬇ Export backup</button> <button onclick="importOS()">⬆ Import backup</button></div>
+  <div class="settings-section"><h3>🗄 System</h3>
+    <button onclick="if(confirm('Reset the entire file system? This cannot be undone.')){resetVFS();}">Reset file system</button>
+    <button onclick="if(confirm('Erase ALL TetOS data (files, settings, bookmarks)?')){wipeOS();}">Factory reset</button>
+    <button onclick="rebootOS()">Restart TetOS</button></div>
+  <div class="settings-section"><h3>ℹ️ About</h3><div style="font-size:12px;opacity:.75;">TetOS 3.0 — files, notes, theme, windows and terminal history are saved automatically and restored next visit. Terminal sudo password: <b>teto</b> (change with <code>passwd</code>).</div></div>`;
+  const tr=document.getElementById('themeRow');
+  THEME_LIST.forEach(th=>{const sw=document.createElement('div');sw.className='theme-swatch'+(document.body.classList.contains(th.id)?' active':'');sw.style.background=th.css;sw.title=th.label;sw.onclick=()=>setTheme(th.id);tr.appendChild(sw);});
+  const ar=document.getElementById('accentRow');
+  ACCENTS.forEach(c=>{const d=document.createElement('div');d.className='accent-dot'+(currentSettings.accent===c?' active':'');d.style.background=c;d.onclick=()=>{setAccent(c);buildSettingsApp(root);};ar.appendChild(d);});
+}
+function exportOS(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({vfs:VFS.root,settings:currentSettings})],{type:'application/json'}));a.download='tetos-backup.json';a.click();toast('Backup downloaded','💾');}
+function importOS(){const i=document.createElement('input');i.type='file';i.accept='.json';i.onchange=()=>{const r=new FileReader();r.onload=async()=>{try{const d=JSON.parse(r.result);await window.storage.set(STORAGE_KEY_VFS,JSON.stringify(d.vfs));await window.storage.set(STORAGE_KEY_SETTINGS,JSON.stringify(d.settings));try{localStorage.removeItem('tetos-settings-v1');}catch(e){}location.reload();}catch(e){toast('Not a valid backup','⚠️');}};r.readAsText(i.files[0]);};i.click();}
+function wipeOS(){try{localStorage.clear();}catch(e){} const q=indexedDB.deleteDatabase('tetos'); q.onsuccess=q.onerror=q.onblocked=()=>{window.onbeforeunload=null;location.reload();}; window.addEventListener('beforeunload',e=>{},{once:true}); }
 </script>
 </body>
 </html>
